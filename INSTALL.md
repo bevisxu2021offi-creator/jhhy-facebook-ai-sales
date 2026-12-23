@@ -1,11 +1,11 @@
 # 员工电脑安装 V3
 
-当前为内部候选版。请使用负责人私下分发的 jhhy-desktop.zip，解压到自己用户目录新建的 JHHY-Sales-V3 文件夹，保留该目录。不要打开旧分支的安装文件。普通员工可将安装包和 README 中的一句话交给本机 AI，或按下列步骤操作。
+当前为内部候选版。请从[V3 安装页面](https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/tree/feature/v3-sales-intelligence)获取程序，或[下载 V3 源码及预构建组件](https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/archive/refs/heads/feature/v3-sales-intelligence.zip)，解压到自己用户目录新建的 JHHY-Sales-V3 文件夹，保留该目录。不要打开旧分支的安装文件。普通员工可将安装包和 README 中的一句话交给本机 AI，或按下列步骤操作。
 
 1. Mac 双击 Install.command，Windows 双击 Install.cmd。若操作系统因来源或签名阻止运行，请联系企业管理员核实，勿关闭系统安全保护。本版本没有商业签名或公证。
 2. 打开后按向导选择平台和辅助方式。以后双击桌面的「JHHY 智能销售助手」。若没有快捷方式，使用解压目录的 Start.command 或 Start.cmd。Stop 用于停止，Doctor 用于检查，Update 只查已发布的稳定版本。
 3. 插件由本人在 Chrome 中加载。桌面服务无需 Node、Docker 或另建服务器。网络不佳时保留原目录，恢复网络后重试。
-4. 对应源码分支为 feature/v3-sales-intelligence。经授权发布后，安装助手才能改用此分支克隆，必须核对 VERSION。旧安装在升级前完成备份，首次升级 V2 可执行新版 install，升级期间会短暂停止本机进程。V3 同版更换目录请使用 UPDATE.md 的维护流程，避免旧目录启动。
+4. 对应源码分支为 feature/v3-sales-intelligence。安装助手可用 git clone --depth 1 --branch feature/v3-sales-intelligence https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales.git 获取代码，必须核对 VERSION。旧安装在升级前完成备份，首次升级 V2 可执行新版 install，升级期间会短暂停止本机进程。V3 同版更换目录请使用 UPDATE.md 的维护流程，避免旧目录启动。
 
 ## 安装程序所做的事情
 

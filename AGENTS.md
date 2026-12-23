@@ -4,7 +4,7 @@
 
 1. 必须在用户自己的电脑运行。若只能操作云端沙箱，告知用户切换到有本机权限的助手。不要访问分享人的地址、目录、客户数据、账号或本地端口。使用本机系统 API、uname 或 PowerShell 检查操作系统、架构及当前用户主目录。不要把截图里的个人路径当作安装参数。
 2. 本次 V3 代码位于 feature/v3-sales-intelligence。检查当前目录的 VERSION、git status、origin 和已有安装。完整安装包可直接使用。同名目录或已有数据先检查，禁止清理、硬重置和覆盖。缺源码时按 INSTALL.md 在当前用户专用目录浅克隆指定分支或解压官方 GitHub 分支 ZIP。不能假定默认 main 已包含 V3。
-3. 本次内测安装使用负责人提供的 ZIP。确认 VERSION 是 3.0.0-rc.1；分支未发布时不得退回旧版。持久解压到当前用户的 JHHY-Sales-V3 目录。先读 INSTALL.md、QUICKSTART.md，运行对应 doctor 和 install 脚本。预构建包随项目分发，不为普通用户安装 Node、Docker、数据库服务器。缺 Python 会尝试使用用户级 uv。管理员权限、系统安装或受管电脑限制需解释并征得授权。不要绕过签名、安全策略、企业网络或操作系统保护。
+3. 内测安装从 https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/tree/feature/v3-sales-intelligence 获取该分支或使用负责人提供的 ZIP。确认 VERSION 是 3.0.0-rc.1；分支未发布时不得退回旧版。持久解压到当前用户的 JHHY-Sales-V3 目录。先读 INSTALL.md、QUICKSTART.md，运行对应 doctor 和 install 脚本。预构建包随项目分发，不为普通用户安装 Node、Docker、数据库服务器。缺 Python 会尝试使用用户级 uv。管理员权限、系统安装或受管电脑限制需解释并征得授权。不要绕过签名、安全策略、企业网络或操作系统保护。
 4. 首次出现向导。仅新装且员工已指定时，在本次安装进程设置 SALES_CHANNEL=whatsapp 或 facebook。升级保留原账号和数据，确认未开启外发，先备份。用户已明确 WhatsApp 或 Facebook 时选择对应项，未说明时请其选择。默认 Copilot。客户数据只保存在当前员工配置目录。不要提取或打印 local.json、登录票据或系统密钥。安装报告 installation.json 不含服务密钥，展示时避免传播个人路径。用启动脚本打开本机登录会话，不把带片段的 URL 发给同事。
 5. 运行 doctor，使用报告给出的实际地址 GET /health，确认 desktop=true、版本正确，再确认浏览器出现向导或工作台。重复启动复用现有服务。stop 仅停止通过本机控制签名验证的进程。
 6. 可跳过连接直接选择帮我写回复，进入粘贴客户消息。请用户通过使用帮助完成本人的扩展加载。在使用帮助展开插件说明，复制当前电脑的插件目录，让用户通过 Chrome 扩展开发者模式加载。授权后只读当前会话，手工复制发送。官方直连需按对应渠道文档配置账号、独立 HTTPS 回调、验证与签名。由员工在界面私下填写密钥，禁止让其将密钥粘贴到聊天或 Git。模型可选，默认 mock，未批准不得付费、真实发信、迁号、公开端口或建立隧道。

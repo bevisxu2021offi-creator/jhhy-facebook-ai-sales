@@ -4,11 +4,11 @@
 
 ## 发给员工
 
-把负责人提供的 jhhy-desktop.zip 交给能操作自己电脑的 AI 助手，附上下面一句话。
+把[V3 安装页面](https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/tree/feature/v3-sales-intelligence)或负责人提供的 jhhy-desktop.zip 交给能操作自己电脑的 AI 助手，附上下面一句话。
 
 > 请帮我安装这个项目。我负责 WhatsApp 销售，安装好后打开软件并检查能用的功能。
 
-Facebook 同事把平台名称改成 Facebook。当前代码位于 feature/v3-sales-intelligence，未公开发布。不要从 main 或 V2 链接安装 V3。不要转发自己的工作台网址。
+Facebook 同事把平台名称改成 Facebook。当前代码位于 feature/v3-sales-intelligence，尚未发布稳定版。[下载 V3 源码及预构建组件](https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/archive/refs/heads/feature/v3-sales-intelligence.zip)。不要从 main 或 V2 链接安装 V3。不要转发自己的工作台网址。
 
 [图解操作手册](docs/employee.md) · [安装说明](INSTALL.md) · [升级与恢复](UPDATE.md) · [验收和限制](docs/v3-report.md)
 

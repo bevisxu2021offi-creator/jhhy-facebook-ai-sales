@@ -1,6 +1,6 @@
 # V3 日常使用
 
-先看[员工图解](docs/employee.md)。目前通过内部安装包分发，桌面端「高级设置 → 连接服务」可进入下述渠道管理页。默认不开启外发。正式渠道仅在负责人授权并完成测试后使用。
+先看[员工图解](docs/employee.md)。可通过[V3 安装页面](https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/tree/feature/v3-sales-intelligence)或内部安装包获取，桌面端「高级设置 → 连接服务」可进入下述渠道管理页。默认不开启外发。正式渠道仅在负责人授权并完成测试后使用。
 
 ## 正式渠道
 
