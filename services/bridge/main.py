@@ -118,9 +118,17 @@ def mock_page():
 
 @app.get("/api/state")
 def view(req: Request):
+    from .business import statistics
+
     with state() as d:
         return dict(
-            {k: v for k, v in d.items() if k != "archive_v1"},
+            {
+                k: v
+                for k, v in d.items()
+                if k not in ("training_archive", "archive_v1", "feedback", "questions")
+            },
+            feedback=d.get("feedback", []) if req.state.admin else [],
+            center=statistics(d) if desktop_mode and req.state.admin else {},
             local=desktop.status() if desktop_mode else None,
             admin=req.state.admin,
             kb=d["kb"] if req.state.admin else [],
@@ -150,9 +158,42 @@ def assist(body: dict, req: Request):
         if not desktop.active() or body.get("channel") != desktop.active():
             raise HTTPException(403)
         desktop.cfg["last_plugin"] = time.time()
+    from .business import assist as enrich, edit
+
+    if desktop_mode and body.get("ping"):
+        return {"ok": True}
     a = analyze(body["messages"][-20:])
+    if desktop_mode:
+        with state() as d:
+            enrich(d, a, body["messages"][-1])
+            if d.get("default_mode") == "Manual":
+                a.update(draft="", zh="")
+            if body.get("suggest"):
+                import uuid
+                from .business import redact
+
+                edit(
+                    d,
+                    dict(
+                        category=(
+                            "标准话术" if body["suggest"] == "template" else "产品资料"
+                        ),
+                        title="插件建议 " + uuid.uuid4().hex[:8],
+                        content=redact(str(body["content"])[:2000]),
+                        origin="插件人工提交",
+                        scope="销售",
+                    ),
+                )
     from .translation import gloss
 
+    if body.get("variant") and a["draft"] and not a["blocked"] and a["question_ids"]:
+        from .engine import prompts
+
+        def alternate(lang):
+            opts = prompts[lang].split("|")
+            return " ".join(opts[i] for i in a["question_ids"][:2][::-1])
+
+        a.update(draft=alternate(a["profile"]["language"]), zh=alternate("zh"))
     a["gloss"] = gloss(a, body["messages"][-1])
     a["summary"] = ("本地线索 · " if desktop_mode else "模拟 · ") + json.dumps(
         quick(a["profile"]), ensure_ascii=False
@@ -289,6 +330,8 @@ def action(req: Request, b: dict):
             admin(req)
             x = b["item"]
             old = next((a for a in d["kb"] if a["source"] == x["source"]), {})
+            if old.get("category"):
+                raise HTTPException(409, "请在公司资料中审核此项")
             internal = (
                 old.get("scope") == "内部"
                 or x["scope"] == "内部"
@@ -514,6 +557,11 @@ def excel():
 
 
 if desktop_mode:
+    from . import desk
+
+    app.mount("/ocr", StaticFiles(directory=str(desktop.home / "assets/extension")))
+    app.post("/api/v3/document")(desk.document)
+    app.post("/api/v3/{op}")(desk.endpoint)
     app.post("/local/{action}")(desktop.control)
     app.post("/session")(desktop.login)
     app.post("/api/v2/{op}")(desktop.setup)

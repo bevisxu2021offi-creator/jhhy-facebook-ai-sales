@@ -2,7 +2,7 @@ import os, time, httpx, re
 from .engine import config
 
 
-def research(company, url, client):
+def research(company, url, client, progress=None):
     # Only a reviewed identifier is submitted. Never fetch a customer URL.
     if not re.fullmatch(r"[\w .&-]{2,100}", company):
         raise ValueError()
@@ -18,6 +18,8 @@ def research(company, url, client):
         raise ValueError()
     for _ in range(60):
         result = client.get("/research/" + job).raise_for_status().json()
+        if progress:
+            progress(result["status"])
         if result["status"] == "completed":
             return (
                 result.get("report")
@@ -40,7 +42,12 @@ def completion(
 ):
     return (
         client.post(
-            config("models")[provider] + "/chat/completions",
+            (
+                os.environ["endpoint"]
+                if provider == "custom"
+                else config("models")[provider]
+            )
+            + "/chat/completions",
             headers={"Authorization": "Bearer " + os.getenv("MODEL_KEY", "local")},
             json={
                 "model": model,

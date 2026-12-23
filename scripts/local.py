@@ -291,8 +291,19 @@ def shortcuts(auto=False):
     if os.getenv("JHHY_NO_SHORTCUT"):
         return
     if MAC:
-        path = Path.home() / "Desktop/JHHY Sales Assistant.command"
-        if not path.exists() or "# JHHY V2" in path.read_text():
+        app = Path.home() / "Desktop/JHHY 智能销售助手.app"
+        if not app.exists() and shutil.which("osacompile"):
+            script = "do shell script " + json.dumps(
+                "/bin/bash "
+                + shlex.quote(str(ROOT / "scripts/start.sh"))
+                + " >> "
+                + shlex.quote(str(HOME / "launcher.log"))
+                + " 2>&1",
+                ensure_ascii=False,
+            )
+            sp.run(["osacompile", "-o", str(app), "-e", script], capture_output=True)
+        path = Path.home() / "Desktop/JHHY 智能销售助手.command"
+        if not app.exists() and (not path.exists() or "# JHHY V2" in path.read_text()):
             path.write_text(
                 "#!/bin/bash\n# JHHY V2\nexec /bin/bash "
                 + shlex.quote(str(ROOT / "scripts/start.sh"))
@@ -324,7 +335,7 @@ def shortcuts(auto=False):
                 "powershell.exe",
                 "-NoProfile",
                 "-Command",
-                """$w=New-Object -ComObject WScript.Shell; foreach($folder in 'Desktop','Startup'){$f=Join-Path ($w.SpecialFolders.Item($folder)) 'JHHY Sales Assistant.lnk';if($folder -eq 'Startup' -and $env:JHHY_AUTO -eq '0'){if(Test-Path $f){Remove-Item -LiteralPath $f};continue};$s=$w.CreateShortcut($f);$s.TargetPath=$env:JHHY_CMD;$s.Save()}""",
+                """$w=New-Object -ComObject WScript.Shell; foreach($folder in 'Desktop','Startup'){$f=Join-Path ($w.SpecialFolders.Item($folder)) 'JHHY 智能销售助手.lnk';if($folder -eq 'Startup' -and $env:JHHY_AUTO -eq '0'){if(Test-Path $f){Remove-Item -LiteralPath $f};continue};$s=$w.CreateShortcut($f);$s.TargetPath=$env:JHHY_CMD;$s.Save()}""",
             ],
             env=env,
         )
@@ -428,4 +439,31 @@ def main(action):
 if __name__ == "__main__":
     os.umask(0o077)
     os.chdir(ROOT)
-    main(sys.argv[1])
+    action = sys.argv[1]
+    if action in ("install", "start") and not os.getenv("JHHY_CHILD"):
+        HOME.mkdir(parents=True, exist_ok=True)
+        print("正在检查电脑、准备必要组件和公司资料，请稍候…", flush=True)
+        try:
+            with (HOME / "install.log").open("a", encoding="utf-8") as log:
+                # Capture subprocess output too. Do not redirect the worker log.
+                stdout, stderr = os.dup(1), os.dup(2)
+                try:
+                    os.dup2(log.fileno(), 1)
+                    os.dup2(log.fileno(), 2)
+                    main(action)
+                    sys.stdout.flush()
+                    sys.stderr.flush()
+                except Exception as e:
+                    print("启动中断", type(e).__name__, file=log)
+                    raise
+                finally:
+                    os.dup2(stdout, 1)
+                    os.dup2(stderr, 2)
+            print("准备完成，请查看浏览器。")
+        except Exception:
+            print(
+                "暂时无法启动，请检查网络和磁盘空间，双击 Doctor 查看诊断。原有资料请保留。"
+            )
+            sys.exit(1)
+    else:
+        main(action)

@@ -9,13 +9,13 @@ import {
   ShieldCheck,
 } from "lucide-react";
 export const teamURL =
-  "https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/tree/feature/v2-dual-channel-local";
+  "https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/tree/feature/v3-sales-intelligence";
 export function Share({ channel }: { channel: string }) {
   const [message, set] = useState("");
   const prompt =
-    "请在运行你的这台电脑上，为当前登录用户安装 JHHY AI Sales Assistant V2。项目地址 " +
+    "请在运行你的这台电脑上，为当前登录用户安装 JHHY AI Sales Assistant V3。项目地址 " +
     teamURL +
-    " 。使用 feature/v2-dual-channel-local 分支，先读 AGENTS.md 和 INSTALL.md。请用本机用户目录，全新安装不要连接其他人的电脑。" +
+    " 。使用 feature/v3-sales-intelligence 分支，先读 AGENTS.md 和 INSTALL.md。请用本机用户目录，全新安装不要连接其他人的电脑。" +
     (channel && channel !== "demo"
       ? "选择 " + names[channel] + "，"
       : "让我选择渠道，") +
@@ -28,6 +28,8 @@ export function Share({ channel }: { channel: string }) {
       set("请手动复制下方内容");
     }
   }
+  if (!(import.meta as any).env?.VITE_PUBLISHED)
+    return <p>V3 内测版，请向负责人获取安装包。</p>;
   return (
     <div className="share">
       <div>
@@ -153,6 +155,8 @@ export function Setup({ d, run, api, save }: any) {
             connected: "已验证",
             unconfigured: "待验证",
             failed: "连接失败",
+            expired: "授权已失效",
+            denied: "权限不足",
             demo: "Demo",
             requested: "已请求系统通知",
           }[state as string] || state}{" "}
@@ -315,7 +319,8 @@ export function Setup({ d, run, api, save }: any) {
             <>
               <h3>官方 API</h3>
               {field("account", wa ? "Phone Number ID" : "Facebook Page ID")}
-              {field("graph", "Graph 版本，如 v27.0")}
+              {wa && field("waba", "WhatsApp Business Account ID")}
+              {field("graph", "Graph 版本（以应用后台为准）")}
               {field("token", "Access Token", true)}
               {field("secret", "Meta App Secret", true)}
               {field("callback", "HTTPS 回调地址")}
@@ -325,13 +330,20 @@ export function Setup({ d, run, api, save }: any) {
           <label>
             模型服务
             <select name="PROVIDER" defaultValue={s.PROVIDER || "mock"}>
-              {["mock", "openai", "deepseek", "openrouter", "ollama"].map(
-                (p) => (
-                  <option key={p}>{p}</option>
-                ),
-              )}
+              {[
+                "mock",
+                "openai",
+                "deepseek",
+                "openrouter",
+                "ollama",
+                "custom",
+              ].map((p) => (
+                <option key={p}>{p}</option>
+              ))}
             </select>
           </label>
+          {field("endpoint", "自定义兼容服务地址（仅 custom）")}
+          {field("timeout", "超时秒数（5 到 180）")}
           {field("MODEL", "模型名称")}
           {field("MODEL_KEY", "模型密钥", true)}
           {field("MODEL_CAP", "模型每次预留 USD")}

@@ -90,11 +90,39 @@ const { chromium } = require("../../apps/dashboard/node_modules/playwright"),
         throw e;
       });
     assert.match(
-      await panel.locator("textarea").inputValue(),
+      await panel.locator("#customer").inputValue(),
       /Need 100 units/,
     );
     console.log("PASS extension selected area OCR (mock captureVisibleTab)");
     await click("清除本次数据");
+    await panel.waitForFunction(
+      () => document.querySelector("#customer").value === "",
+    );
+    await click("粘贴客户消息");
+    await panel
+      .locator("#customer")
+      .fill(
+        "We need 100 container houses for a construction camp in Saudi Arabia.",
+      );
+    await click("分析当前会话");
+    await panel.waitForFunction(
+      () => document.querySelector("pre").textContent.includes("请尽快联系"),
+      null,
+      { timeout: 4500 },
+    );
+    assert.match(await panel.locator("pre").textContent(), /请尽快联系/);
+    await panel.setViewportSize({ width: 390, height: 880 });
+    await panel.screenshot({
+      path: "docs/screens/extension.png",
+      fullPage: true,
+    });
+    await panel.locator("#answer").fill("Edited draft");
+    await click("我来接管");
+    await panel.waitForFunction(
+      () => document.querySelector("#answer").value === "",
+    );
+    assert.equal(await panel.locator("#answer").inputValue(), "");
+    console.log("PASS manual paste, priority and takeover");
     console.log("PASS Chromium MV3 load, injection, draft, switch, clear");
   } finally {
     await ctx.close();

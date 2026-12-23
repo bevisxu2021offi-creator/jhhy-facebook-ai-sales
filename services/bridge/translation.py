@@ -9,7 +9,14 @@ def gloss(a, text):
         return text
     f = a["profile"]
     info = [
-        f["country"],
+        {
+            "Saudi Arabia": "沙特阿拉伯",
+            "Chile": "智利",
+            "Brazil": "巴西",
+            "France": "法国",
+            "Mexico": "墨西哥",
+            "UAE": "阿联酋",
+        }.get(f["country"], f["country"]),
         str(f["quantity"]) + " 套" if f["quantity"] else None,
         f["company_name"],
     ]
@@ -17,6 +24,9 @@ def gloss(a, text):
         ("how much|price|precio|prix", "询价"),
         ("need|necesito|preciso|أحتاج|je cherche", "有采购需求"),
         ("construction camp", "建筑营地"),
+        ("construction project", "建筑项目"),
+        ("worker accommodation|dormitory", "工人宿舍"),
+        ("mining camp", "矿区营地"),
         ("quotation", "申请报价"),
         ("ready to pay", "准备付款"),
         ("distributor", "经销商"),
@@ -53,7 +63,7 @@ def translate(id, mid):
             raise ValueError("预算不足")
         log = dict(id=id, time=time.time(), kind=provider, usd=rate)
         d["costs"].append(log)
-    with httpx.Client(timeout=35) as client:
+    with httpx.Client(timeout=int(os.getenv("timeout", 35))) as client:
         result = completion(provider, os.environ["MODEL"], text, client)
     with state() as d:
         for row in d["costs"]:

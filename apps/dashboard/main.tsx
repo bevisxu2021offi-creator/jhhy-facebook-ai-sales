@@ -21,6 +21,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import "./style.css";
+import { Desk } from "./Desk";
 import { Wizard, Setup, names } from "./Channel";
 const ticket = new URLSearchParams(location.hash.slice(1)).get("login");
 if (ticket) history.replaceState({}, "", location.pathname);
@@ -50,7 +51,7 @@ async function api(path = "/state", data?: any) {
   if (r.status === 401) {
     if ((await fetch("/health").then((x) => x.json())).desktop) {
       document.getElementById("root")!.textContent =
-        "请双击桌面 JHHY Sales Assistant 重新打开工作台，或运行启动脚本以获取新的登录会话。";
+        "请双击桌面 JHHY 智能销售助手 重新打开工作台，或运行启动脚本以获取新的登录会话。";
       throw Error("请重新启动工作台");
     }
     if (!asked) {
@@ -145,6 +146,7 @@ function Avatar({ c }: any) {
   );
 }
 function App() {
+  const [expert, Expert] = useState(false);
   const [d, D] = useState<any>(),
     [page, P] = useState(1),
     [id, I] = useState("0"),
@@ -227,6 +229,24 @@ function App() {
       N(String(e));
     }
   }
+  if (d?.local && d.admin && (!expert || !d.local.channel))
+    return (
+      <>
+        <Desk
+          d={d}
+          api={api}
+          tip={N}
+          save={save}
+          load={load}
+          advanced={(n: number, i: string) => {
+            P(n);
+            if (i) I(i);
+            Expert(true);
+          }}
+        />
+        {toast && <div className="toast">{toast}</div>}
+      </>
+    );
   if (d?.local && !d.local.channel)
     return (
       <>
@@ -315,6 +335,9 @@ function App() {
         <h2>
           <Box /> JHHY <span>HOUSE</span>
         </h2>
+        {d.local && (
+          <button onClick={() => Expert(false)}>← 返回员工首页</button>
+        )}
         <small>{names[channel]} 销售助手</small>
         {pages.slice(0, d.local ? 7 : 6).map((v, i) => {
           let Icon = icons[i];

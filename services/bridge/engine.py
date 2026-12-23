@@ -115,7 +115,7 @@ def analyze(messages):
         "z-type folding|expandable|detachable|flat pack|folding|折叠房|扩展房"
     ) or get("container house|集装箱房")
     app = get(
-        "construction camp|mining camp|site office|worker accommodation|dormitory|建筑营地|宿舍|办公室"
+        "construction camp|construction project|school project|mining camp|site office|temporary office|worker accommodation|dormitory|建筑营地|宿舍|办公室"
     )
     role = next(
         (
@@ -147,7 +147,7 @@ def analyze(messages):
         business_email=get(r"[\w.+-]+@[\w.-]+\.\w+"),
         country=country,
         delivery_country=(
-            country if matches("camp in|ship to|delivery to|发往") else None
+            country if matches("camp in|project in|ship to|delivery to|发往") else None
         ),
         language=language(
             next(
@@ -180,7 +180,11 @@ def analyze(messages):
         )
     )
     if variants:
-        f["product_interest"] = variants
+        f["product_interest"] = (
+            variants[-1:]
+            if matches("instead|change to|改成|改为|switch to")
+            else variants
+        )
     dims = matches(r"\d+(?:\.\d+)?\s*(?:ft|feet|meters?|mm|cm|米|英尺)\b")
     if dims:
         f["dimensions"] = " / ".join(dims)
@@ -343,7 +347,12 @@ def analyze(messages):
             else (
                 "企业信息矛盾，人工核实"
                 if conflict
-                else u["patterns"][p]
+                else (
+                    "客户明确要求采购 " + str(q) + " 套"
+                    if p == 1 and (q or 0) >= u["bulk"]
+                    else ""
+                )
+                or u["patterns"][p]
                 and next(
                     (m.group() for m in re.finditer(u["patterns"][p], s, re.I)), None
                 )

@@ -1,7 +1,7 @@
 name: Desktop validation
 on:
   push:
-    branches: [main, feature/v2-dual-channel-local]
+    branches: [main, feature/v2-dual-channel-local, feature/v3-sales-intelligence]
   pull_request:
   workflow_dispatch:
 permissions:

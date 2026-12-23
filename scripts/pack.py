@@ -20,8 +20,12 @@ npm = "npm.cmd" if os.name == "nt" else "npm"
 if not Path("node_modules/esbuild").is_dir():
     subprocess.run([npm, "ci"], check=True)
 subprocess.run(
-    ["node", "-e", "require('esbuild').buildSync({entryPoints:process.argv.slice(1),bundle:true,outdir:'apps/chrome-extension/dist'})",
-     *map(str, sorted(extension.glob("*.ts")))],
+    [
+        "node",
+        "-e",
+        "require('esbuild').buildSync({entryPoints:process.argv.slice(1),bundle:true,outdir:'apps/chrome-extension/dist'})",
+        *map(str, sorted(extension.glob("*.ts"))),
+    ],
     check=True,
 )
 for src in [
@@ -29,7 +33,12 @@ for src in [
     extension / "panel.html",
     Path("node_modules/tesseract.js/dist/worker.min.js"),
     Path("node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js"),
-    Path("node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"),
+    *[
+        Path(
+            f"node_modules/@tesseract.js-data/{code}/4.0.0_best_int/{code}.traineddata.gz"
+        )
+        for code in "eng chi_sim fra spa ara por rus".split()
+    ],
 ]:
     shutil.copyfile(src, dist / src.name)
 p = Path("bundle/desktop.zip")
@@ -51,13 +60,18 @@ with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED) as z:
                         "panel.html",
                         "worker.js",
                         "manifest.json",
-                        "eng.traineddata.gz",
+                        *[
+                            f"{code}.traineddata.gz"
+                            for code in "eng chi_sim fra spa ara por rus".split()
+                        ],
                         "worker.min.js",
                         "tesseract-core-lstm.wasm.js",
                     }
                 )
             ):
                 z.write(f, name + "/" + str(f.relative_to(base)).replace(os.sep, "/"))
+    for f in Path("node_modules/@tesseract.js-data").glob("*/LICENSE*"):
+        z.write(f, "notices/" + f.as_posix())
     for base in [Path("node_modules"), Path("apps/dashboard/node_modules")]:
         for f in base.glob("*/LICENSE*"):
             if f.is_file():

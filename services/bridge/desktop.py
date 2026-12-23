@@ -40,7 +40,12 @@ def save():
 def configure():
     cfg.update(local.read(local.CONF))
     cfg.update(
-        verified=False, send=False, auto=False, last_event=None, last_plugin=None
+        governed=True,
+        verified=False,
+        send=False,
+        auto=False,
+        last_event=None,
+        last_plugin=None,
     )
     runtime.update(local.read(local.RUN))
     os.environ["SALES_CHANNEL"] = active()
@@ -53,6 +58,8 @@ def configure():
             except Exception:
                 checks[k] = "failed"
     for k in (
+        "endpoint",
+        "timeout",
         "PROVIDER",
         "MODEL",
         "MODEL_CAP",
@@ -72,6 +79,9 @@ def status():
         k: cfg.get(k)
         for k in (
             "channel",
+            "endpoint",
+            "timeout",
+            "waba",
             "account",
             "graph",
             "verified",
@@ -322,7 +332,8 @@ def test_service(kind):
                 return "unconfigured"
             data = (
                 httpx.get(
-                    config("models")[p] + "/models",
+                    (cfg.get("endpoint") if p == "custom" else config("models")[p])
+                    + "/models",
                     headers={
                         "Authorization": "Bearer " + cfg.get("MODEL_KEY", "local")
                     },
@@ -383,7 +394,9 @@ def setup(op: str, req: Request, b: dict):
                 seed(d)
             else:
                 # V1 demo data stays recoverable without polluting the working inbox.
-                d["archive_v1"] = {k: d[k] for k in ["chats", "reports", "events"]}
+                d.setdefault(
+                    "archive_v1", {k: d[k] for k in ["chats", "reports", "events"]}
+                )
                 d.update(chats={}, reports=[], events=[])
             cfg.update(channel=channel)
             os.environ["SALES_CHANNEL"] = channel
@@ -400,6 +413,9 @@ def setup(op: str, req: Request, b: dict):
         if not active():
             raise HTTPException(409)
         for k in (
+            "endpoint",
+            "timeout",
+            "waba",
             "account",
             "graph",
             "callback",
@@ -417,6 +433,7 @@ def setup(op: str, req: Request, b: dict):
                 "deepseek",
                 "openrouter",
                 "openai",
+                "custom",
             ):
                 raise HTTPException(422)
             if (
@@ -435,7 +452,25 @@ def setup(op: str, req: Request, b: dict):
                 cfg.update(send=False, auto=False, verified=False, last_event=None)
                 checks.pop("official", None)
                 checks.pop("callback", None)
-            if k == "PROVIDER" and value != cfg.get(k):
+            if k == "timeout":
+                if not value:
+                    continue
+                if not value.isdigit() or not 5 <= int(value) <= 180:
+                    raise HTTPException(422, "超时范围 5 到 180 秒")
+                value = int(value)
+            if (
+                k == "endpoint"
+                and value
+                and not re.fullmatch(
+                    r"(?:https://[a-zA-Z0-9.-]+|http://127\.0\.0\.1:\d{2,5})(?:/[\w.-]+)*",
+                    value,
+                )
+            ):
+                raise HTTPException(422, "请使用可信 HTTPS 地址或本机服务地址")
+            if k in ("endpoint", "MODEL", "PROVIDER") and value != cfg.get(k):
+                checks.pop("probe", None)
+                checks.pop("models", None)
+            if k in ("endpoint", "PROVIDER") and value != cfg.get(k):
                 cfg.pop("stored_MODEL_KEY", None)
                 cfg.pop("MODEL_KEY", None)
                 os.environ.pop("MODEL_KEY", None)
@@ -486,6 +521,8 @@ def setup(op: str, req: Request, b: dict):
             os.environ["JHHY_MINUTES"] = json.dumps(values)
         save()
         for k in (
+            "endpoint",
+            "timeout",
             "MODEL",
             "PROVIDER",
             "MODEL_CAP",
@@ -541,7 +578,11 @@ def setup(op: str, req: Request, b: dict):
     elif op == "follow":
         with state() as d:
             c = d["chats"][b["id"]]
-            c.update(ack=b.get("ack") is True, remind=time.time() + 600)
+            c.update(
+                human_followup_completed=b.get("ack") is True,
+                ack=b.get("ack") is True,
+                remind=time.time() + 600,
+            )
             event(d, c["id"], "人工已确认处理" if c["ack"] else "十分钟后提醒")
     elif op == "backup":
         return {"file": str(local.backup())}

@@ -88,7 +88,21 @@ class Meta(BaseChannelAdapter):
         if not self.ready():
             return {"status": "unconfigured"}
         try:
-            res = self.request("GET", params={"fields": "id"}).raise_for_status()
+            res = self.request("GET", params={"fields": "id"})
+            if (
+                res.status_code in (401, 403)
+                or res.status_code == 400
+                and res.json().get("error", {}).get("code") in (190, 10, 200)
+            ):
+                return {
+                    "status": (
+                        "expired"
+                        if res.status_code == 401
+                        or res.json().get("error", {}).get("code") == 190
+                        else "denied"
+                    )
+                }
+            res.raise_for_status()
             return {
                 "status": (
                     "connected"
@@ -363,27 +377,51 @@ def dispatch(a, id, rev, text=None, auto=False):
                 re.I,
             ):
                 return {"status": "blocked"}
+            from .business import auto_text
+
+            if a.cfg.get("governed"):
+                text = auto_text(d, c)
+                if not text:
+                    return {"status": "blocked"}
             refs = retrieve(d, last["text"])
             if (
-                not refs
+                not a.cfg.get("governed")
+                and not refs
                 or not c["refs"]
-                or not any(x["source"] in c["refs"] for x in refs)
+                or not a.cfg.get("governed")
+                and not any(x["source"] in c["refs"] for x in refs)
             ):
                 return {"status": "blocked"}
             from .engine import analyze
 
-            text = analyze(c["profile"]["evidence"])["draft"]
+            if not a.cfg.get("governed"):
+                text = analyze(c["profile"]["evidence"])["draft"]
         if not isinstance(text, str) or not 0 < len(text.strip()) <= 1800:
             return {"status": "blocked"}
         c["delivery"] = dict(status="sending", revision=rev, time=time.time())
         c["pending"] = None
         peer = c["peer"]
+    if a.cfg.get("governed") and a.health_check()["status"] != "connected":
+        a.cfg.update(verified=False, send=False, auto=False)
+        with state() as d:
+            chat = d["chats"].get(id)
+            if chat:
+                chat.update(
+                    delivery=dict(status="cancelled", revision=rev),
+                    human=True,
+                    pending=None,
+                )
+                event(d, id, "无法确认账号授权，已暂停发送，请负责人检查网络及授权")
+        return {"status": "cancelled"}
     # Commit a reservation before the network call. Ambiguous outcomes are never retried.
     with state() as d:
         c = d["chats"].get(id)
         if (
             not c
             or not a.can_send(dict(c, delivery={}), rev, auto)
+            or auto
+            and a.cfg.get("governed")
+            and auto_text(d, c) != text
             or c.get("delivery", {}).get("status") != "sending"
         ):
             if c:
@@ -419,8 +457,13 @@ def dispatch(a, id, rev, text=None, auto=False):
                 c.update(streak=c.get("streak", 0) + 1, last_auto=time.time())
             else:
                 a.handoff(c)
+                c["last_human_reply_at"] = time.time()
                 c["streak"] = 0
         else:
             a.handoff(c)
+        if result["status"] != "accepted" and a.cfg.get("governed"):
+            a.cfg["auto"] = False
+            if result.get("http") in (401, 403):
+                a.cfg.update(verified=False, send=False)
         event(d, id, "官方消息 · " + result["status"])
     return result

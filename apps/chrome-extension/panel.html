@@ -31,12 +31,78 @@
   textarea {
     height: 100px;
   }
+  body {
+    padding: 6px;
+    background: #f5f8fb;
+    line-height: 1.6;
+  }
+  button {
+    font-size: 13px;
+    padding: 8px;
+    color: #13354b;
+  }
+  button:first-of-type {
+    background: #087966;
+  }
+  pre,
+  #detail {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: white;
+    padding: 10px;
+    border-radius: 12px;
+    font: 14px/1.7 system-ui;
+    width: auto;
+  }
+  textarea {
+    box-sizing: border-box;
+    width: 97%;
+    height: 84px;
+  }
+  #status {
+    color: #677889;
+  }
+  #status.ok {
+    color: #087966;
+  }
+  #status.bad {
+    color: #b63724;
+  }
+  #status.warn {
+    color: #986100;
+  }
+  #answer {
+    height: 128px;
+  }
+  summary {
+    cursor: pointer;
+    margin: 10px 0;
+  }
 </style>
-<h2>JHHY Sales Copilot</h2>
-<p>本地辅助 · 仅草稿 · 不发送</p>
-<input type="password" placeholder="可选插件密钥" />
+<h2>JHHY 智能销售助手</h2>
+<p id="status">未启用 · 只提供草稿</p>
 <div id="buttons"></div>
-<p id="status">已暂停</p>
+<textarea id="customer" placeholder="粘贴客户消息或核对图片识别结果"></textarea>
 <pre></pre>
-<textarea placeholder="OCR 结果需核对，仅保留客户消息"></textarea>
+<details>
+  <summary>查看客户详情、背景与评级依据</summary>
+  <div id="detail"></div>
+</details>
+<textarea id="answer" placeholder="在这里核对和修改回复"></textarea>
+<p id="translated"></p>
+<div id="actions"></div>
+<details>
+  <summary>更多 · 图片识别与提交资料</summary>
+  <select>
+    <option value="eng">英文</option>
+    <option value="spa">西班牙文</option>
+    <option value="fra">法文</option>
+    <option value="chi_sim">中文</option>
+    <option value="ara">阿拉伯文</option>
+    <option value="por">葡萄牙文</option>
+    <option value="rus">俄文</option>
+  </select>
+  <div id="more"></div>
+  <input type="password" hidden placeholder="可选插件密钥" />
+</details>
 <script src="panel.js"></script>

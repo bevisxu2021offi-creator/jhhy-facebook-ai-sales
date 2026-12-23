@@ -133,7 +133,25 @@ def work():
                     else {}
                 ),
             ) as client:
-                summary = str(research(x["company"], x["url"], client))[:30000]
+
+                def progress(status):
+                    value = {
+                        "pending": "等待执行",
+                        "processing": "正在调查",
+                        "completed": "已生成报告",
+                        "failed": "调查失败",
+                    }.get(status, "等待报告")
+                    if x.get("progress") == value:
+                        return
+                    x["progress"] = value
+                    with state() as live_data:
+                        for report in live_data["reports"]:
+                            if report["id"] == x["id"]:
+                                report["progress"] = value
+
+                summary = str(research(x["company"], x["url"], client, progress))[
+                    :30000
+                ]
             x.update(
                 status="报告待核实",
                 summary=summary,
@@ -154,6 +172,15 @@ def work():
         for a in d["reports"]:
             if a["id"] == x["id"]:
                 a.update(x)
+                a.update(
+                    unverified=["注册", "规模", "信用", "采购记录"],
+                    advice="核实企业主体和项目地址后再报价",
+                    checked=time.time(),
+                )
+                for chat in d["chats"].values():
+                    if chat.get("report") == a["id"]:
+                        chat["research_status"] = a["status"]
+                        chat["research_time"] = a["checked"]
 
 
 def receive(d, id, name, text, mid, ts=None, source="mock"):
@@ -168,7 +195,7 @@ def receive(d, id, name, text, mid, ts=None, source="mock"):
             created=now,
             messages=[],
             history=[],
-            mode="Copilot",
+            mode=d.get("default_mode", "Copilot"),
             human=False,
             owner="",
             unread=0,
@@ -203,11 +230,17 @@ def receive(d, id, name, text, mid, ts=None, source="mock"):
     f = c["profile"]
     f["customer_name"] = name
     c["quick"] = quick(f)
+    c.update(ack=False)
     if c["priority"] in ("P0", "P1"):
         c.update(ack=False, follow=True, remind=now)
     if c["priority"] in ["P0", "P1"] or c["risk"] != "V3":
         event(d, id, c["priority"] + " " + c["risk"] + " 请人工处理")
-    if f["company_name"] and f["company_website"] and c["risk"] == "V3":
+    if (
+        source != "paste"
+        and f["company_name"]
+        and f["company_website"]
+        and c["risk"] == "V3"
+    ):
         c["report"] = queue(
             d,
             f["company_name"],
@@ -239,6 +272,18 @@ def receive(d, id, name, text, mid, ts=None, source="mock"):
                 c["draft"] = ref["content"] + " " + c["draft"]
                 c["blocked"] = True
                 break
+    from .business import assist
+
+    c.pop("basis", None)
+    c.pop("basis_version", None)
+    assist(d, c, text, record=True)
+    c.update(
+        human_followup_required=bool(c.get("follow")),
+        human_followup_completed=bool(c.get("ack")),
+        followup_deadline=c["due"],
+        next_followup_at=c.get("remind"),
+        last_human_reply_at=c.get("last_human_reply_at"),
+    )
     if c["mode"] == "Manual" or c["human"] or a["stop"]:
         c["pending"] = None
     if c["mode"] == "Manual":
@@ -273,6 +318,8 @@ def outgoing(d, c, text, auto=False):
             seconds=now - c["last"],
         )
     )
+    if not auto:
+        c["last_human_reply_at"] = now
     c.update(human=not auto, pending=None, unread=0, draft="", zh="")
     event(d, c["id"], "模拟自动回复" if auto else "人工接管 · 模拟回复")
 
@@ -322,7 +369,14 @@ def tick(d):
 
 
 def purge(d, id):
+    import hashlib
+
     c = d["chats"].pop(id)
+    ids = {
+        hashlib.sha256((id + "|" + m["mid"]).encode()).hexdigest()
+        for m in c["messages"]
+    }
+    d["feedback"] = [r for r in d.get("feedback", []) if r["id"] not in ids]
     d["events"] = [a for a in d["events"] if a["id"] != id]
     linked = {x.get("report") for x in d["chats"].values()}
     d["reports"] = [

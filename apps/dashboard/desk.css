@@ -1,0 +1,294 @@
+.v3 {
+  font-size: 15px;
+  color: #19324a;
+  background: #f5f8fb;
+  min-height: 100vh;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.v3 .rail {
+  background: #102b39;
+  color: white;
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 220px;
+  padding: 30px 16px;
+  overflow: auto;
+}
+.v3 .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 750;
+  padding: 0 6px 30px;
+}
+.v3 .brand svg {
+  color: #20b49a;
+  width: 26px;
+  height: 26px;
+}
+.v3 .brand span {
+  font-weight: 500;
+  font-size: 13px;
+}
+.v3 .rail button {
+  width: 100%;
+  background: none;
+  color: #cce0e6;
+  border: 0;
+  justify-content: flex-start;
+  padding: 12px 16px;
+  margin-bottom: 6px;
+}
+.v3 .rail .sel,
+.v3 .rail button:hover {
+  background: #20515a;
+  color: white;
+}
+.v3 .foot {
+  margin: 48px 12px;
+  color: #cce0e6;
+  font-size: 14px;
+}
+.v3 .work {
+  max-width: 1550px;
+  padding: 30px 4vw 80px;
+  margin-left: 220px;
+}
+.v3 .sheet,
+.v3 .numbers > div {
+  padding: 24px;
+  border: 1px solid #dfe8ee;
+  border-radius: 16px;
+  background: white;
+  margin: 16px 0;
+  box-shadow: 0 3px 10px #132f4404;
+  min-width: 0;
+}
+.v3 .bar,
+.v3 .lead,
+.v3 .tags {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.v3 .lead {
+  padding: 18px 0;
+  border-bottom: 1px solid #eaf0f5;
+}
+.v3 .lead:last-child {
+  border: 0;
+}
+.v3 .grow {
+  flex: 1;
+  min-width: 150px;
+}
+.v3 .lead p {
+  margin: 4px 0;
+  color: #3e5467;
+}
+.v3 h1 {
+  font-size: 26px;
+  margin: 10px 0;
+}
+.v3 h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 19px;
+}
+.v3 h3 {
+  margin: 12px 0;
+}
+.v3 p {
+  margin: 12px 0;
+  color: #53687a;
+}
+.v3 .numbers,
+.v3 .pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.v3 .numbers {
+  grid-template-columns: repeat(4, 1fr);
+}
+.v3 .numbers strong {
+  display: block;
+  font-size: 32px;
+}
+.v3 .numbers > div:nth-child(2) strong,
+.v3 .red {
+  color: #c34232;
+}
+.v3 small {
+  font-size: 14px;
+}
+.v3 .badge {
+  width: 42px;
+  height: 42px;
+  background: #e4f5f1;
+  color: #0b7767;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.v3 .hot {
+  color: #be402d;
+  background: #ffede8;
+}
+.v3 .tags {
+  justify-content: flex-start;
+  margin: 10px 0;
+}
+.v3 .tags b {
+  font-size: 14px;
+  background: #f0f5fa;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+.v3 .primary {
+  background: #087966;
+  border-color: #087966;
+  color: white;
+}
+.v3 .primary:hover {
+  background: #096355;
+}
+.v3 .bubble {
+  white-space: pre-wrap;
+  background: #f3f6fa;
+  padding: 16px;
+  margin: 14px 0;
+  border-radius: 12px;
+}
+.v3 .suggest {
+  background: #eaf8f4;
+  border-color: #beeadc;
+}
+.v3 button {
+  margin: 4px 3px;
+  white-space: normal;
+}
+.v3 .intro {
+  max-width: 780px;
+  margin: auto;
+  padding: 8vh 20px;
+}
+.v3 .intro > .sheet {
+  padding: 36px;
+}
+.v3 .platform {
+  padding: 28px;
+  font-size: 20px;
+}
+.v3 .option {
+  display: flex;
+  width: 100%;
+  padding: 19px;
+  justify-content: space-between;
+  margin: 12px 0;
+}
+.v3 .on {
+  background: #ebfaf6;
+  border-color: #087966;
+  color: #087966;
+}
+.v3 .right {
+  float: right;
+}
+.v3 .intro h1 {
+  margin: 25px 0 10px;
+}
+.v3 .intro .bar {
+  margin-top: 24px;
+}
+.v3 .empty {
+  text-align: center;
+  padding: 44px 12px;
+}
+.v3 .empty h2 {
+  justify-content: center;
+}
+.v3 .empty > svg {
+  width: 44px;
+  height: 44px;
+  color: #0a856f;
+}
+.v3 textarea {
+  height: 140px;
+}
+.v3 input,
+.v3 select {
+  margin: 6px 0;
+}
+.v3 .pair input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+}
+.v3 .pair label {
+  display: block;
+}
+.v3 details {
+  padding: 14px 0;
+  border-bottom: 1px solid #e3eaf1;
+}
+.v3 summary,
+.v3 a {
+  color: #0c6e65;
+  font-weight: 550;
+}
+.v3 pre {
+  max-height: 360px;
+  overflow: auto;
+}
+@media (max-width: 1020px) {
+  .v3 .pair {
+    display: block;
+  }
+  .v3 .numbers {
+    grid-template-columns: 1fr 1fr;
+  }
+  .v3 .numbers > div {
+    margin: 0;
+    padding: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .v3 .rail {
+    position: static;
+    width: auto;
+    padding: 12px;
+  }
+  .v3 .rail button {
+    width: auto;
+    padding: 6px;
+  }
+  .v3 .rail .foot {
+    display: none;
+  }
+  .v3 .work {
+    margin: 0;
+    padding: 14px;
+  }
+  .v3 .intro > .sheet,
+  .v3 .sheet {
+    padding: 16px;
+  }
+  .v3 .brand {
+    padding-bottom: 6px;
+  }
+}
+.v3 .bubble {
+  max-width: 100%;
+  width: auto;
+  display: block;
+  color: #19324a;
+}
+.v3 .sheet .pair label {
+  min-width: 0;
+}
