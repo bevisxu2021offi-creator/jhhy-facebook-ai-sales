@@ -133,6 +133,8 @@ def migrate():
 
 def port(preferred):
     with socket.socket() as s:
+        if not WIN:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind(("127.0.0.1", preferred))
         except OSError:
@@ -215,11 +217,32 @@ def rpc(path):
         return None
 
 
+def unregister_worker():
+    if not MAC or os.getenv("JHHY_CHILD"):
+        return
+    label = "local.jhhy.v2." + hashlib.sha256(str(HOME).encode()).hexdigest()[:12]
+    sp.run(["launchctl", "remove", label], capture_output=True)
+    for _ in range(50):
+        if sp.run(["launchctl", "list", label], capture_output=True).returncode:
+            return
+        time.sleep(0.1)
+    raise RuntimeError("旧服务还未退出，请稍后重试")
+
+
+def running_version():
+    if not rpc("health"):
+        return None
+    url = "http://127.0.0.1:" + str(read(RUN)["port"]) + "/health"
+    with urllib.request.urlopen(url, timeout=3) as reply:
+        return json.load(reply).get("version")
+
+
 def stop():
     if not rpc("health"):
         return
     if not rpc("stop"):
         raise RuntimeError("无法验证服务，未结束进程")
+    unregister_worker()
     for _ in range(50):
         time.sleep(0.2)
         if not rpc("health"):
@@ -255,7 +278,7 @@ def start(py):
     log = HOME / "service.log"
     if MAC and not os.getenv("JHHY_CHILD"):
         label = "local.jhhy.v2." + hashlib.sha256(str(HOME).encode()).hexdigest()[:12]
-        sp.run(["launchctl", "remove", label], stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+        unregister_worker()
         sp.check_call(
             [
                 "launchctl",
@@ -378,6 +401,26 @@ def main(action):
         worker()
         return
     HOME.mkdir(parents=True, exist_ok=True)
+    if action == "install" and ACTIVE.exists():
+        prior = Path(ACTIVE.read_text(encoding="utf8")).resolve()
+        if (
+            prior != ROOT
+            and (prior / "VERSION").is_file()
+            and (prior / "VERSION").read_text().strip().startswith("2.")
+        ):
+            import upgrade
+
+            # V2 scripts forward start/install to active.txt. Only upgrade an existing
+            # profile after a verified backup. Use the old tree for rollback.
+            import importlib.util
+
+            spec = importlib.util.spec_from_file_location(
+                "prior_install", prior / "scripts/local.py"
+            )
+            old = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(old)
+            old.stop = stop
+            upgrade.deploy(old, ROOT)
     if (
         ACTIVE.exists()
         and action != "activate"
@@ -395,7 +438,8 @@ def main(action):
         return
     if action == "doctor":
         info = report()
-        info["service"] = bool(rpc("health"))
+        info["running_version"] = running_version()
+        info["service"] = info["running_version"] == VERSION
         info["records"] = verify(DB) if DB.exists() else None
         info["dependencies"] = [
             command([str(p), "-m", "pip", "check"])
@@ -414,10 +458,17 @@ def main(action):
     info = report()
     if info["free_GB"] < 0.6:
         raise RuntimeError("磁盘不足 600 MB")
+    current = running_version()
+    if current and current != VERSION:
+        if action != "activate":
+            raise RuntimeError("已运行其他版本，请先备份并升级")
+        stop()
     if not rpc("health"):
         py = prepare()
         migrate()
         start(py)
+    if running_version() != VERSION:
+        raise RuntimeError("运行版本不一致，未完成启动")
     verify(DB)
     ACTIVE.write_text(str(ROOT), encoding="utf8")
     conf = read(CONF)
