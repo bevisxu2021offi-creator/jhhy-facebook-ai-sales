@@ -1,0 +1,5 @@
+quantity: [[1,4],[2,8],[6,13],[21,18],[51,22],[101,25]]
+products: {}
+weights: {quantity: 25, purchase_intent: 20, application: 15, product_interest: 15, repeat: 10, decision_role: 10, purchase_timeline: 5}
+grades: {S: 90, A: 75, B: 55, C: 35, D: 0}
+coverage: 55

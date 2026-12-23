@@ -1,0 +1,15 @@
+.env*
+!.env.example
+data/
+upstream/
+.venv/
+node_modules/
+dist/
+__pycache__/
+*.pyc
+*.db*
+*.log
+knowledge/internal/*
+!knowledge/internal/.keep
+.pytest_cache/
+.DS_Store

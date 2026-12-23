@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8" /><style>
+  body {
+    padding: 14px;
+    background: #f1f6fd;
+    color: #16304d;
+    font: 14px system-ui;
+  }
+  button,
+  input,
+  textarea {
+    border: 1px solid #d7e3f3;
+    background: white;
+    color: inherit;
+    padding: 10px;
+    border-radius: 8px;
+    margin: 3px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:first-of-type {
+    background: #2466d6;
+    color: white;
+  }
+  textarea,
+  pre {
+    width: 95%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  textarea {
+    height: 100px;
+  }
+</style>
+<h2>JHHY Sales Copilot</h2>
+<p>模拟分析 · 仅草稿 · 不发送</p>
+<input type="password" placeholder="可选插件密钥" />
+<div id="buttons"></div>
+<p id="status">已暂停</p>
+<pre></pre>
+<textarea placeholder="OCR 结果需核对，仅保留客户消息"></textarea>
+<script src="panel.js"></script>

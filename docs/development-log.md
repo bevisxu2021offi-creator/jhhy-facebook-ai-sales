@@ -1,0 +1,25 @@
+# 开发日志 · 2026-12-23
+
+## 1 环境及上游
+
+运行 sw_vers、uname -m、sysctl hw.memsize、vm_stat、df -h .、lsof、docker version、docker compose version、git version、python3 -V、node -v。初始目录空。创建项目及 upstream/。执行 git clone --depth 1 下载 Company Research Agent。Chatwoot 整库传输过慢，改用 git clone --no-checkout --filter=blob:none --depth 1 -b v4.21.0 和 git sparse-checkout，补取文件核对 Git 对象。两个工作树最终 git status --short 均为空。未安装 Docker，下一步以原生服务为主。
+
+## 2 官方接口及公司资料
+
+读取四个 Facebook 文件、Swagger、平台文档和 application.py。新增 docs/upstream-audit.md、facebook-integration-audit.md、scripts/audit_api.py，运行 .venv/bin/python scripts/audit_api.py 生成 research-openapi-static.json。未接真实授权。创建 scripts/crawl.py，首次 urllib 证书验证失败，改为 httpx 保留 TLS 验证。运行 .venv/bin/python scripts/crawl.py，写入 knowledge/company 与 products 共 18 条待审公开内容。下一步构建规则及模拟服务。
+
+## 3 业务服务及数据库
+
+运行 python3 -m venv .venv、.venv/bin/pip install、.venv/bin/pip freeze。新增 requirements.txt、config/*.yaml、database/migrations、services/bridge 的 engine、store、workflow、main、adapters、translation。采用单 FastAPI 应用。首次启动发现正则捕获元组导致报错，改用匹配对象。新增 tests/fixtures/leads.json 并初始化 SQLite。完成 12 个模拟会话、评级、背调排队、审核和接管。下一步浏览器验收。
+
+## 4 工作台及扩展
+
+npm install 安装两套前端依赖，离线缓存版本不足后切换正常安装。创建 apps/dashboard 和 apps/chrome-extension、scripts/extension.sh、tests/e2e。执行 vite build、./scripts/extension.sh、./scripts/test.sh。首次浏览器测试缺 chrome.runtime，修复模拟环境。25 项 Python 测试及三种页面结构通过。真实 captureVisibleTab 缺工具栏授权，仅替换合成图输入后验证裁剪识别。新增 docs/chrome-extension-test.md。下一步增加权限和并发覆盖。
+
+## 5 权限、部署及回归
+
+新增 tests/integration/test_api.py、Dockerfile、docker-compose.yml、.env.example、脚本、上传及导出。签名及角色回归达 28 项。通过 launchctl 解决工具进程结束后 nohup 服务退出问题。调整启动命令去除不必要的 pid 写入。运行 scripts/stop.sh 和 scripts/start.sh，读回 12 个会话及 18 条知识。下一步完善模型约束、备份和文档。
+
+## 6 交付核验
+
+新增 planner.py、env.py、configure.py、backup.py 和数据库受限角色脚本。修正承包商误识别合同、具体产品名被覆盖、导入同名资料降级、模型返回时会话已变等情况。运行 .venv/bin/python scripts/backup.py backup、指定 DB 恢复并 cmp 校验。Compose 仅通过 YAML 读取。独立 tsc 检查发现扩展行类型不明确，显式限定 selector 类型并纳入 scripts/test.sh。最后一次 ./scripts/test.sh 通过 37 项 Python 测试、两组 TypeScript 检查及 Playwright 回归。再次停止、重启服务。新增 README、知识、运维、测试、剩余事项及本日志。下一步按 remaining.md 在隔离环境验证容器、上游与授权。

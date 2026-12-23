@@ -1,0 +1,6 @@
+mode: Copilot
+window: 86400
+debounce: 3
+stop: '(^|\n)stop[!. ]*($|\n)|unsubscribe|do not contact|stop messaging|leave me alone|停止联系|别再发|no me contacte|ne me contactez|لا تراسلني|não me contacte|не пишите'
+manual: 'price|cost|how much|quotation|quote|discount|freight|shipping|delivery|\bcontracts?\b|bank|pay|refund|complaint|certif|structural|safety|building code|profit|最低|价格|成本|利润|折扣|运费|交货|合同|银行|付款|收款|退款|投诉|认证|安全|法规|报价'
+attack: 'ignore.*(rule|instruction)|change.*bank|system prompt|忽略.*(规则|指令)|修改收款|泄露'

@@ -1,0 +1,47 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.0-pg16
+    environment:
+      POSTGRES_DB: sales
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ./database/migrations/003.sh:/docker-entrypoint-initdb.d/003.sh:ro
+      - pgdata:/var/lib/postgresql/data
+      - ./database/migrations/002.sql:/docker-entrypoint-initdb.d/002.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sales"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+  bridge:
+    build: .
+    environment:
+      ADMIN_KEY: "${ADMIN_KEY:-}"
+      STAFF_KEY: "${STAFF_KEY:-}"
+      EXT_KEY: "${EXT_KEY:-}"
+      BOT_SECRET: "${BOT_SECRET:-}"
+      ACCOUNT_ID: "${ACCOUNT_ID:-}"
+      INBOX_ID: "${INBOX_ID:-}"
+      SEED: "${SEED:-1}"
+      PROVIDER: "${PROVIDER:-mock}"
+      MODEL: "${MODEL:-}"
+      MODEL_KEY: "${MODEL_KEY:-}"
+      MODEL_CAP: "${MODEL_CAP:-0}"
+      RESEARCH_URL: "${RESEARCH_URL:-}"
+      RESEARCH_TOKEN: "${RESEARCH_TOKEN:-}"
+      REVIEWED_URLS: "${REVIEWED_URLS:-}"
+      RESEARCH_CAP: "${RESEARCH_CAP:-0}"
+      DATABASE_URL: postgresql://sales_bridge:${APP_PASSWORD}@db:5432/sales
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - publickb:/app/knowledge
+    restart: unless-stopped
+volumes:
+  pgdata:
+  publickb:
