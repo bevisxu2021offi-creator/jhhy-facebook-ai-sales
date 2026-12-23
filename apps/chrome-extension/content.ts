@@ -6,11 +6,13 @@
     const type =
       location.hostname === "127.0.0.1"
         ? document.body.dataset.type
-        : location.hostname === "business.facebook.com"
-          ? "business"
-          : location.pathname.includes("marketplace")
-            ? "market"
-            : "messenger";
+        : location.hostname === "web.whatsapp.com"
+          ? "whatsapp"
+          : location.hostname === "business.facebook.com"
+            ? "business"
+            : location.pathname.includes("marketplace")
+              ? "market"
+              : "messenger";
     const selector: string = (
       {
         business: '[role="main"] [role="log"]',
@@ -30,6 +32,44 @@
         getComputedStyle(e).visibility === "visible"
       );
     };
+    if (type === "whatsapp") {
+      const root = document.querySelector("#main");
+      const name = root
+        ?.querySelector("header span[title]")
+        ?.getAttribute("title");
+      if (!root || !name) return null;
+      const rows = Array.from(root.querySelectorAll("[data-id]")).filter(
+        visible,
+      );
+      const messages = [],
+        seen = new Set<string>();
+      for (const row of rows) {
+        const mid = row.getAttribute("data-id") || "",
+          block = row.querySelector("[data-pre-plain-text]");
+        if (!block) continue;
+        const direction = mid.split("_")[0],
+          out = direction === "true";
+        if (
+          !["true", "false"].includes(direction) ||
+          row.matches(out ? ".message-in" : ".message-out")
+        )
+          return null;
+        const body = block.querySelector("span.selectable-text,[dir=auto]");
+        if (!body || !visible(body)) continue;
+        const text = (body as HTMLElement).innerText.trim();
+        if (!text || seen.has(mid)) continue;
+        seen.add(mid);
+        const time =
+          block
+            .getAttribute("data-pre-plain-text")
+            ?.match(/\[([^\]]+)\]/)?.[1] || "";
+        messages.push({ mid, text, time, out });
+      }
+      const peers = new Set(messages.map((m) => m.mid.split("_")[1]));
+      if (peers.size !== 1 || Array.from(peers)[0]?.includes("@g.us"))
+        return null;
+      return { name, url: location.href, messages };
+    }
     const roots = Array.from(document.querySelectorAll(selector)).filter(
       visible,
     );
@@ -65,7 +105,8 @@
     return messages.length ? { name, url: location.href, messages } : null;
   }
   function update() {
-    const data = read(),
+    const data =
+        document.hidden && location.hostname !== "127.0.0.1" ? null : read(),
       v = JSON.stringify(data);
     if (v !== last) {
       last = v;
@@ -78,6 +119,7 @@
     disconnect() {
       obs.disconnect();
       window.removeEventListener("scroll", update, true);
+      document.removeEventListener("visibilitychange", update);
       delete w.jhhy;
     },
   };
@@ -86,8 +128,9 @@
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["aria-label", "role"],
+    attributeFilter: ["aria-label", "role", "title", "data-id"],
   });
   window.addEventListener("scroll", update, true);
+  document.addEventListener("visibilitychange", update);
   update();
 })();

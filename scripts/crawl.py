@@ -3,7 +3,7 @@ import warnings
 from bs4 import XMLParsedAsHTMLWarning
 
 warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
-import time, re, json, pathlib
+import time, re, json, pathlib, os
 
 base = "https://jhhycontainerhouse.com/"
 r = RobotFileParser(base + "robots.txt")
@@ -56,6 +56,24 @@ for i, p in enumerate(paths):
         t = "\n".join(
             dict.fromkeys(x.strip() for x in s.stripped_strings if len(x) > 3)
         )
+        if p.startswith("product/"):
+            photos = [
+                node.get("content", "")
+                for node in s.select('meta[property="og:image"]')
+            ]
+            photos += [
+                node.get("href", "")
+                for node in s.select(".woocommerce-product-gallery a[href]")
+            ]
+            photos = list(
+                dict.fromkeys(
+                    url
+                    for url in photos
+                    if url.startswith(base + "wp-content/uploads/") and not "?" in url
+                )
+            )[:5]
+            if photos:
+                t += "\nProduct images (official source)\n" + "\n".join(photos)
         print(p, len(t), flush=True)
         if len(t) > 60:
             f = pathlib.Path(
@@ -67,7 +85,10 @@ for i, p in enumerate(paths):
                 )
                 + f"/{i}.json"
             )
-            if f.exists() and json.loads(f.read_text())["content"] == t:
+            if os.getenv("JHHY_HOME"):
+                f = pathlib.Path(os.environ["JHHY_HOME"]) / f
+            f.parent.mkdir(exist_ok=True, parents=True)
+            if f.exists() and json.loads(f.read_text(encoding="utf8"))["content"] == t:
                 continue
             f.write_text(
                 json.dumps(
@@ -83,7 +104,8 @@ for i, p in enumerate(paths):
                     ),
                     ensure_ascii=False,
                     indent=2,
-                )
+                ),
+                encoding="utf8",
             )
     except Exception as e:
         failed += 1

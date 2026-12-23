@@ -1,47 +1,42 @@
-# Facebook AI Sales Assistant · Facebook 智能外贸销售助手
+# JHHY AI Sales Assistant V2.0
 
-本地销售演示版。默认使用 12 条虚构询盘、规则提取、模拟背调和 Copilot 草稿。所有“发送”只写入本地模拟会话。Chatwoot 通道只读。没有真实账号、模型密钥或 Docker 也能运行。
+外贸销售人员在各自电脑处理 WhatsApp 或 Facebook 客户询盘，查看采购需求、客户优先级和建议回复。**正式渠道接通 Meta 官方 API 后，可以从工作台向真实客户发送消息。** 浏览器辅助用于复制草稿，Demo 用于培训。
 
-## 在 Mac 打开
+## 给同事安装
 
-已启动时直接访问 [工作台](http://127.0.0.1:8765)。重启或首次在新 Mac 安装时，在项目目录执行以下命令。开发机使用 Python 3.14、Node 26 和 npm。
+**[复制这个 GitHub 页面链接](https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/tree/feature/v2-dual-channel-local)**，交给同事电脑上能运行本机命令的 AI。也可以直接复制下面对应的一段。不要分享工作台地址、个人文件路径、登录链接或令牌。
 
-```bash
-./scripts/start.sh
-open http://127.0.0.1:8765
+### WhatsApp 员工
+
+```text
+请在你当前运行的这台电脑上为当前用户安装 JHHY AI Sales Assistant V2。
+https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/tree/feature/v2-dual-channel-local
+请下载 feature/v2-dual-channel-local 分支，先读 AGENTS.md 和 INSTALL.md，检查环境、执行安装并选择 WhatsApp，启动并验证本机工作台，帮我打开官方 API 接入页。不要连接分享人的电脑或迁移我的号码。启用真实发送、付费或系统授权前先让我确认。
 ```
 
-首次启动需联网安装 Python 和前端依赖。只在 127.0.0.1 监听。停止用 `./scripts/stop.sh`。要查看前台日志，在停止后执行 `./scripts/serve.sh`。无 .env 的 Mac 后台任务使用 launchctl，本次会话有效。数据保存在 data/local.db，重启保留。配置 SEED=0 只影响首次初始化。
+### Facebook 员工
 
-## 三分钟体验
-
-1. 打开“智能聊天”，点击“模拟询盘”。输入虚构客户名称和以下询盘。
-   > Company: Horizon Demo LLC. https://horizon.example.com We need 100 container houses for a construction camp in Saudi Arabia. Please send your quotation.
-2. 确认右侧提取了 100 套、沙特、建筑营地，紧急程度为 P1。工作台显示待人工确认和英文追问，企业背调页稍后显示模拟结果，证据没有被当作已核实信息。
-3. 编辑并点“模拟发送”。会话进入人工接管，记录保存在本地。“+ 客户消息”可追加询盘。另建一位客户输入 `I only need one unit and I am ready to pay today.`，核对 P0 通知。
-4. “客户管理”支持筛选、分配、导出 JSON、删除。“企业背调”可生成模拟报告，下载 Excel 或使用系统打印另存 PDF。“产品知识库”仅管理员可审核，初始官网内容全部待审核。内部文件导入时保持内部选项。
-5. 如需观察自动回复机制，在模拟库审核一条包含 Expandable 的公开产品条目，开启系统设置中的模拟自动回复，切换未接管的低风险会话到 Auto，再追加单独一条 `Expandable`。约 3 秒后核对。每个会话最多一次自动回复，报价、付款、风险或拒联会话不执行。Manual 停止生成草稿，Copilot 由人工点击。已接管须手动解除。
-
-## 测试与插件
-
-```bash
-./scripts/extension.sh
-(cd apps/dashboard && ./node_modules/.bin/playwright install chromium)
-./scripts/test.sh
+```text
+请在你当前运行的这台电脑上为当前用户安装 JHHY AI Sales Assistant V2。
+https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/tree/feature/v2-dual-channel-local
+请下载 feature/v2-dual-channel-local 分支，先读 AGENTS.md 和 INSTALL.md，检查环境、执行安装并选择 Facebook，启动并验证本机工作台，帮我打开主页 Messenger 官方 API 接入页。不要连接分享人的电脑。启用真实发送、付费或系统授权前先让我确认。
 ```
 
-新机器需先运行一次 start.sh。测试使用独立临时库和端口 8766，屏蔽外部服务配置。Chrome 开发者模式加载 apps/chrome-extension/dist，进入[模拟聊天](http://127.0.0.1:8765/mock)，点插件图标再点开始辅助。见[插件测试及限制](docs/chrome-extension-test.md)。
+|需要做什么|入口|
+|---|---|
+|安装或重新启动|[安装说明](INSTALL.md) · Mac 双击 Install.command，Windows 双击 Install.cmd。以后使用桌面 JHHY Sales Assistant 或 Start.command / Start.cmd|
+|选择渠道|首次向导选择 WhatsApp、Facebook 或 Demo，同一设备只启用一种。两台电脑互不依赖|
+|接入客户消息|[WhatsApp](docs/whatsapp-integration.md) · [Facebook](docs/facebook-integration.md) · [实际工作流程](QUICKSTART.md)|
+|配置 API 和费用|渠道设置填写凭据和模型，系统设置限制预算。模型、联网搜索、WhatsApp 消息、长期隧道或域名可能收费。默认不付费|
+|升级和排错|[更新与恢复](UPDATE.md) · [常见问题](TROUBLESHOOTING.md)|
+|保护数据|工作台只监听本机，消息通过独立官方接口收发。每台电脑独立保管密钥、SQLite 和备份。公开分享只用上方 GitHub 链接|
 
-## 安全与配置
+当前为 **2.0.0-rc.1 试用版**。尚未用公司 Meta 账号、真实客户或付费模型完成上线验收。请先用授权测试号码或测试主页验证收发。关机、休眠或断网会影响收件，不能保证全天在线。无需安装 Docker、PostgreSQL、Redis、Chatwoot 或 Node.js。
 
-无 .env 时同机能访问该端口的程序拥有演示管理员权限。只适合单用户虚构数据。接触任何内部资料前请先停止服务，执行 `.venv/bin/python scripts/configure.py` 生成权限为 0600 的 .env，再启动。已有 .env 不会覆盖。管理员、员工、插件使用各自的 ADMIN_KEY、STAFF_KEY、EXT_KEY。请使用不同的随机十六进制值。密钥只存服务端配置，登录时临时输入。不要把页面、API 或数据目录直接暴露到局域网或公网。真实数据上线仍需完成[未完成清单](docs/remaining.md)。
+## 功能与验证
 
-配置位于 config/。scoring.yaml 管理分值和覆盖门槛，priority.yaml 管理优先级和时限，reply-policy.yaml 管理窗口和敏感规则，models.yaml 定义模型地址。系统设置页可改缓存、保留期限、滚动 24 小时预算、调查数量和模拟自动回复。历史评分不会因改配置而重算。设置保留期限前务必备份，过期数据会被清除。
+继承 V1 中文工作台、七语模板、四维评级、知识库、草稿、人工接管和导出。新增独立 Meta 回调、发送状态、签名校验、授权开关、跨平台安装器、上下文追问及桌面提醒。自动回复严格限于白名单，复杂业务转人工。
 
-## 文档导航
+[安装助手规范](AGENTS.md) · [审核](docs/v2-audit.md) · [实测矩阵](docs/v2-test-report.md) · [剩余事项](docs/remaining.md) · [更新日志](CHANGELOG.md) · [官网资料](docs/knowledge.md)
 
-- [上游版本和许可](docs/upstream-audit.md) · [Facebook 接入矩阵](docs/facebook-integration-audit.md)
-- [官网知识与抓取清单](docs/knowledge.md) · [模型、成本及部署迁移](docs/operations.md)
-- [测试报告](docs/tests.md) · [开发日志](docs/development-log.md) · [剩余功能](docs/remaining.md)
-
-上游均在 upstream/，不混合源码。核心实现在 services/bridge/，React 在 apps/dashboard/，独立 MV3 在 apps/chrome-extension/。升级前先备份并验证恢复。
+维护者使用 Python 3.12、Node 22 或本机已验证的 Node 26。执行 npm ci、npm ci --prefix apps/dashboard、python scripts/pack.py。开发测试先在 .venv 安装 requirements.txt，安装 Playwright Chromium 后运行 ./scripts/test.sh。scripts/smoke.py 用隔离目录验证无 Node 安装、重启及失败恢复。Docker Compose 和原有 V1 文档仅适用于旧版开发路径，不能用于启用 V2 官方外发。

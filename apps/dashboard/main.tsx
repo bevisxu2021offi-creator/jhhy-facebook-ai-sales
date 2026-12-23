@@ -21,9 +21,21 @@ import {
   RefreshCw,
 } from "lucide-react";
 import "./style.css";
+import { Wizard, Setup, names } from "./Channel";
+const ticket = new URLSearchParams(location.hash.slice(1)).get("login");
+if (ticket) history.replaceState({}, "", location.pathname);
+const login = ticket
+  ? fetch("/session", {
+      method: "POST",
+      headers: { "x-local": "1", "Content-Type": "application/json" },
+      body: JSON.stringify({ ticket }),
+    })
+  : Promise.resolve();
+
 let key = "",
   asked = false;
 async function api(path = "/state", data?: any) {
+  await login;
   let r = await fetch("/api" + path, {
     headers: {
       "x-local": "1",
@@ -36,6 +48,11 @@ async function api(path = "/state", data?: any) {
     body: data instanceof FormData ? data : JSON.stringify(data),
   });
   if (r.status === 401) {
+    if ((await fetch("/health").then((x) => x.json())).desktop) {
+      document.getElementById("root")!.textContent =
+        "请双击桌面 JHHY Sales Assistant 重新打开工作台，或运行启动脚本以获取新的登录会话。";
+      throw Error("请重新启动工作台");
+    }
     if (!asked) {
       asked = true;
       key = prompt("访问密钥，取消后可刷新重试") || "";
@@ -54,8 +71,17 @@ const pages = [
     "客户管理",
     "产品知识库",
     "系统设置",
+    "渠道设置",
   ],
-  icons = [PanelsTopLeft, MessagesSquare, Building2, Users, BookOpen, Settings];
+  icons = [
+    PanelsTopLeft,
+    MessagesSquare,
+    Building2,
+    Users,
+    BookOpen,
+    Settings,
+    PanelsTopLeft,
+  ];
 const time = (s: number) =>
   new Date(s * 1000).toLocaleString("zh-CN", {
     month: "numeric",
@@ -155,6 +181,59 @@ function App() {
     T(c?.draft || "");
     document.getElementById("bottom")?.scrollIntoView();
   }, [c?.id, c?.revision, c?.draft]);
+  const lastAlert = React.useRef(0);
+  useEffect(() => {
+    let e = d?.events?.[0];
+    if (!e || e.time === lastAlert.current || !d.local) return;
+    lastAlert.current = e.time;
+    if (!/P0|P1|超时/.test(e.msg)) return;
+    if (window.Notification?.permission === "granted")
+      new Notification("JHHY · 请跟进", { body: e.msg });
+    if (d.local.sound) {
+      let ctx = new AudioContext(),
+        o = ctx.createOscillator(),
+        g = ctx.createGain();
+      g.gain.value = 0.08;
+      o.connect(g).connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + 0.18);
+      o.onended = () => ctx.close();
+    }
+  }, [d?.events?.[0]?.time]);
+  const channel = d?.local?.channel || "demo",
+    demo = channel === "demo";
+  useEffect(() => {
+    document.title =
+      "JHHY · " + (names[channel] || "本机") + " Sales Assistant";
+  }, [channel]);
+  async function run(op: string, args: any = {}) {
+    try {
+      let result = await api("/v2/" + op, args);
+      await load();
+      if (op === "choose" && args.channel !== "demo") P(6);
+      N(
+        (
+          {
+            saved: "已保存",
+            accepted: "平台已受理，等待送达回执",
+            unknown: "结果不明，请在官方收件箱核对，已禁止重发",
+            failed: "平台拒绝发送，请人工检查权限及回执",
+            blocked: "未发送，请核对授权、窗口、最新消息和回执",
+            cancelled: "会话变化，已取消",
+          } as any
+        )[result.status] || result.status,
+      );
+    } catch (e) {
+      N(String(e));
+    }
+  }
+  if (d?.local && !d.local.channel)
+    return (
+      <>
+        <Wizard run={run} />
+        {toast && <div className="toast">{toast}</div>}
+      </>
+    );
   if (!d) return <h2>正在连接本地工作台…</h2>;
   async function act(op: string, args: any = {}) {
     try {
@@ -193,15 +272,19 @@ function App() {
       .length,
     "S 级客户": all.filter((x) => x.grade === "S").length,
     "A 级客户": all.filter((x) => x.grade === "A").length,
-    "P0 待处理": all.filter((x) => x.unread && x.priority === "P0").length,
-    "P1 待处理": all.filter((x) => x.unread && x.priority === "P1").length,
+    "P0 待处理": all.filter(
+      (x) => (x.follow ? !x.ack : x.unread) && x.priority === "P0",
+    ).length,
+    "P1 待处理": all.filter(
+      (x) => (x.follow ? !x.ack : x.unread) && x.priority === "P1",
+    ).length,
     超时未处理: all.filter((x) => x.unread && x.due < now).length,
     平均响应时间: msgs.length
       ? Math.round(
           msgs.reduce((s, m) => s + (m.seconds || 0), 0) / msgs.length,
         ) + " 秒"
       : "—",
-    模拟自动回复: msgs.filter((x) => x.auto).length,
+    自动回复: msgs.filter((x) => x.auto).length,
     人工接管: all.filter((x) => x.human).length,
     背调完成: d.reports.filter(
       (r: any) => /完成|待核实/.test(r.status) && r.status != "暂未完成",
@@ -232,8 +315,8 @@ function App() {
         <h2>
           <Box /> JHHY <span>HOUSE</span>
         </h2>
-        <small>Facebook 销售助手</small>
-        {pages.map((v, i) => {
+        <small>{names[channel]} 销售助手</small>
+        {pages.slice(0, d.local ? 7 : 6).map((v, i) => {
           let Icon = icons[i];
           return (
             <button
@@ -257,15 +340,33 @@ function App() {
       <main>
         <header>
           <h2>{pages[page]}</h2>
-          <em>●　模拟模式 · 无真实发送</em>
+          <em>
+            {demo
+              ? "●　模拟模式 · 无真实发送"
+              : names[channel] +
+                (d.local.verified && d.local.send
+                  ? d.local.auto
+                    ? " · 自动权限已启用"
+                    : " · 真实人工发送"
+                  : " · 待授权发送")}
+          </em>
           <b style={{ flex: 1 }} />
-          <button onClick={() => M("提醒")}>
+          <button
+            className={all.some((x) => x.follow && !x.ack) ? "alert" : ""}
+            onClick={() => M("提醒")}
+          >
             <Bell /> {d.events.length}
           </button>
-          <button className="primary" onClick={() => M("新建模拟询盘")}>
-            <Plus />
-            模拟询盘
-          </button>
+          {demo ? (
+            <button className="primary" onClick={() => M("新建模拟询盘")}>
+              <Plus />
+              模拟询盘
+            </button>
+          ) : (
+            <button className="primary" onClick={() => P(6)}>
+              渠道设置
+            </button>
+          )}
         </header>
         {page === 1 ? (
           <div className="chat">
@@ -317,7 +418,7 @@ function App() {
                       <small>
                         {c.source === "mock"
                           ? "模拟 Messenger"
-                          : "Chatwoot 只读"}{" "}
+                          : names[c.source] || "Chatwoot 只读"}{" "}
                         · {f.language.toUpperCase()}
                       </small>
                     </div>
@@ -333,7 +434,12 @@ function App() {
                     {c.messages.map((m: any) => (
                       <div key={m.mid} className={m.out ? "out" : ""}>
                         <small>
-                          {m.out ? "我 · 模拟" : c.name}　{time(m.time)}
+                          {m.out
+                            ? demo
+                              ? "我 · 模拟"
+                              : "我 · " + (m.status || "人工")
+                            : c.name}
+                          　{time(m.time)}
                         </small>
                         <div className="bubble" dir="auto">
                           {m.text}
@@ -396,14 +502,17 @@ function App() {
                             onClick={async () => {
                               if (
                                 !confirm(
-                                  "仅向 " +
+                                  "向 " +
                                     d.provider +
-                                    " 提交客户类型、语言、产品类别和候选问题编号，用于选择草稿。继续？",
+                                    (d.local
+                                      ? " 提交最近客户消息（尝试隐藏联系方式）、需求、评分、阶段、背调摘要和公开知识，生成供人工审核的追问。确认已获授权？"
+                                      : " 提交客户类型、语言和候选问题编号？"),
                                 )
                               )
                                 return;
                               try {
                                 await api("/compose", {
+                                  context: !!d.local,
                                   id: c.id,
                                   revision: c.revision,
                                 });
@@ -435,7 +544,9 @@ function App() {
                               ? "需人工确认 · " + c.reason
                               : c.mode === "Manual"
                                 ? "AI 已暂停"
-                                : "请核对草稿后模拟发送"}
+                                : demo
+                                  ? "请核对草稿后模拟发送"
+                                  : "核对收件人后发送真实消息"}
                     </p>
                     <textarea
                       dir="auto"
@@ -460,28 +571,123 @@ function App() {
                         <Copy />
                         复制
                       </button>
-                      <button
-                        className="primary"
-                        style={{ marginLeft: "auto" }}
-                        disabled={
-                          !draft ||
-                          c.stop ||
-                          !c.unread ||
-                          now - c.last >= d.window ||
-                          c.source != "mock"
-                        }
-                        onClick={() =>
-                          act("send", { revision: c.revision, text: draft })
-                        }
-                      >
-                        <Send />
-                        模拟发送
-                      </button>
+                      {demo ? (
+                        <button
+                          className="primary"
+                          style={{ marginLeft: "auto" }}
+                          disabled={
+                            !draft ||
+                            c.stop ||
+                            !c.unread ||
+                            now - c.last >= d.window ||
+                            c.source != "mock"
+                          }
+                          onClick={() =>
+                            act("send", { revision: c.revision, text: draft })
+                          }
+                        >
+                          <Send />
+                          模拟发送
+                        </button>
+                      ) : (
+                        <button
+                          className="primary"
+                          disabled={
+                            !d.local.verified ||
+                            !d.local.send ||
+                            !draft ||
+                            c.stop ||
+                            !c.unread ||
+                            now - c.last >= d.window ||
+                            ["sending", "failed", "unknown"].includes(
+                              c.delivery?.status,
+                            )
+                          }
+                          onClick={() => {
+                            if (
+                              confirm(
+                                "真实发送给 " +
+                                  c.name +
+                                  " (" +
+                                  c.peer +
+                                  ")？\n" +
+                                  draft,
+                              )
+                            )
+                              run("send", {
+                                confirm: channel,
+                                id: c.id,
+                                revision: c.revision,
+                                text: draft,
+                              });
+                          }}
+                        >
+                          确认真实发送
+                        </button>
+                      )}
                     </header>
                   </div>
                 </article>
                 <section className="profile">
                   <h3>客户洞察</h3>
+                  {d.local && c.follow && !c.ack && (
+                    <div className="alert">
+                      需人工跟进{" "}
+                      <button onClick={() => run("follow", { id: c.id })}>
+                        稍后 10 分钟
+                      </button>
+                      <button
+                        onClick={() => run("follow", { id: c.id, ack: true })}
+                      >
+                        已处理
+                      </button>
+                    </div>
+                  )}
+                  {c.delivery && (
+                    <p>
+                      官方回执 ·{" "}
+                      {(
+                        {
+                          accepted: "平台已受理",
+                          delivered: "已送达",
+                          read: "已读",
+                          sent: "已发出",
+                          unknown: "结果未知",
+                          failed: "失败",
+                          sending: "发送中",
+                          cancelled: "已取消",
+                        } as any
+                      )[c.delivery.status] || c.delivery.status}{" "}
+                      {["failed", "unknown"].includes(c.delivery.status) &&
+                        "请在平台对账，禁止重复发送"}
+                    </p>
+                  )}
+                  {c.delivery &&
+                    ["unknown", "failed"].includes(c.delivery.status) && (
+                      <div>
+                        {["confirmed", "not_sent"].map((k) => (
+                          <button
+                            key={k}
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  "已在官方收件箱核对该条消息，确认" +
+                                    (k === "confirmed" ? "已发出" : "未发出") +
+                                    "？此操作不会重发。",
+                                )
+                              )
+                                run("resolve", {
+                                  id: c.id,
+                                  revision: c.delivery.revision,
+                                  outcome: k,
+                                });
+                            }}
+                          >
+                            {k === "confirmed" ? "已核实发出" : "已核实未发出"}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   <div className="score">
                     <Tag v={c.grade} />
                     <strong>
@@ -507,6 +713,9 @@ function App() {
                     </div>
                   ))}
                   <p>
+                    {c.semantic && (
+                      <span>语义建议（待核实） · {c.semantic} </span>
+                    )}
                     {c.reason} · {left(c)}
                   </p>
                   <details>
@@ -555,11 +764,63 @@ function App() {
                 </section>
               </>
             ) : (
-              <h3>请新建模拟询盘</h3>
+              <section style={{ gridColumn: "span 2", padding: 36 }}>
+                <h3>
+                  {demo ? "请新建模拟询盘" : "等待官方渠道接收第一条客户消息"}
+                </h3>
+                {!demo && (
+                  <>
+                    <p>
+                      连接 {names[channel]} 官方 API
+                      后，收到的客户消息将出现在这里。浏览器辅助只在当前网页显示草稿。
+                    </p>
+                    <button className="primary" onClick={() => P(6)}>
+                      前往渠道设置
+                    </button>
+                  </>
+                )}
+              </section>
             )}
           </div>
         ) : (
           <div className="scroll">
+            {page === 6 && d.local && (
+              <Setup d={d} api={api} run={run} save={save} />
+            )}
+            {page === 4 && d.local && (
+              <section>
+                {[false, true].map((v) => (
+                  <button
+                    key={String(v)}
+                    onClick={async () => {
+                      if (
+                        !v ||
+                        confirm("内部快照可能含价格，仅限加密保管。继续？")
+                      )
+                        save(
+                          v ? "PRIVATE-JHHY" : "public-JHHY",
+                          await api("/v2/export", { internal: v }),
+                        );
+                    }}
+                  >
+                    {v ? "导出内部知识" : "导出已审公开知识"}
+                  </button>
+                ))}{" "}
+                导入知识包
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={async (e) => {
+                    try {
+                      let f = e.target.files?.[0];
+                      if (f) await run("import", JSON.parse(await f.text()));
+                    } catch (e) {
+                      N(String(e));
+                    }
+                  }}
+                />
+              </section>
+            )}
             {page === 0 && (
               <>
                 <div className="grid">
@@ -627,7 +888,19 @@ function App() {
                       {time(r.time)} · Level {r.level} · 可信度 {r.confidence}
                     </small>
                     <pre>{r.summary}</pre>来源 ·{" "}
-                    {r.sources.join(", ") || "无公开核实来源"}
+                    {r.sources.map((url: string, i: number) =>
+                      /^https:\/\//.test(url) ? (
+                        <a
+                          key={i}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {url}{" "}
+                        </a>
+                      ) : null,
+                    )}
+                    {!r.sources.length && "无公开核实来源"}
                   </section>
                 ))}
               </>
@@ -769,7 +1042,7 @@ function App() {
                     limit: "每日调查上限",
                     budget: "24 小时预算 USD",
                     retention: "会话保留天数",
-                    auto: "模拟自动回复",
+                    ...(demo ? { auto: "模拟自动回复" } : {}),
                   }).map(([k, v]) => (
                     <div key={k} className="row">
                       {v}
@@ -791,8 +1064,9 @@ function App() {
                   ))}
                 </section>
                 <section>
-                  <h3>连接与权限</h3>Facebook 未授权 · Chatwoot 仅支持签名入站 ·
-                  模型 {d.provider} · 凭证和员工密钥仅在服务端 .env 配置。
+                  <h3>连接与权限</h3>
+                  {names[channel]} · 模型 {d.provider} ·{" "}
+                  {d.local ? "在渠道设置配置服务及发送权限" : "开发环境配置"}。
                   <h3>评分及响应规则 · config/*.yaml</h3>
                   <pre>{JSON.stringify(d.rules, null, 2)}</pre>
                 </section>
@@ -826,6 +1100,20 @@ function App() {
                     onChange={(e) => K({ ...item, content: e.target.value })}
                   />
                 )}
+                {item.content
+                  .split("\n")
+                  .filter((line: string) =>
+                    /^https:\/\/jhhycontainerhouse\.com\/wp-content\/uploads\//.test(
+                      line,
+                    ),
+                  )
+                  .map((url: string) => (
+                    <p key={url}>
+                      <a href={url} target="_blank" rel="noopener noreferrer">
+                        在官网查看产品图
+                      </a>
+                    </p>
+                  ))}
                 <pre>{item.diff}</pre>有效期至{" "}
                 <input
                   type="date"
@@ -895,6 +1183,7 @@ function App() {
   );
 }
 async function locationWithKey(path: string) {
+  await login;
   let r = await fetch("/api" + path, {
     headers: { "x-local": "1", "x-key": key },
   });

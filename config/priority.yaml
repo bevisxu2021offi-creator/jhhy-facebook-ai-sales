@@ -1,7 +1,7 @@
 minutes: [5,15,60,240,1440]
 bulk: 50
 patterns:
- - 'ready to pay|listo para pagar|prêt à payer|جاهز للدفع|pronto para pagar|готов оплатить|confirm (the )?order|sign.*\bcontract\b|payment (failed|issue)|urgent complaint|cancel order|准备付款|确认订单|签合同|付款异常|紧急投诉|马上付款'
+ - 'pay now|send (your )?bank details|wire (the )?deposit|ready to pay|listo para pagar|prêt à payer|جاهز للدفع|pronto para pagar|готов оплатить|confirm (the )?order|sign.*\bcontract\b|payment (failed|issue)|urgent complaint|cancel order|准备付款|确认订单|签合同|付款异常|紧急投诉|马上付款'
  - 'rfq|quotation|formal quote|video (call|meeting)|visit.*factory|正式报价|视频会议|参观工厂|cotización|devis|عرض سعر'
  - 'specification|custom|shipping|freight|运输|定制|配置'
  - ''

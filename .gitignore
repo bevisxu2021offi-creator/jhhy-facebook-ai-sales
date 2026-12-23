@@ -13,3 +13,18 @@ knowledge/internal/*
 !knowledge/internal/.keep
 .pytest_cache/
 .DS_Store
+local.json
+runtime.json
+*.sqlite*
+*.pem
+*.key
+*.p12
+snapshots/
+release/
+*.xlsx
+*.csv
+*.docx
+*.pdf
+JHHY Sales Assistant/
+*.db-wal
+*.db-shm

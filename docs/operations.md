@@ -1,3 +1,4 @@
+> V1 历史文档。V2 请使用仓库根目录的 INSTALL.md 和 QUICKSTART.md。
 # 本地部署、迁移与维护
 
 ## 运行边界

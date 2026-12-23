@@ -38,7 +38,10 @@ def queue(d, company, url=None, level=1, force=False):
             and x["level"] >= level
             and (
                 x["status"] == "排队中"
+                or x["status"] == "调查中"
                 or not force
+                and x["status"]
+                not in ("额度不足", "预算不足", "背调服务尚未配置", "暂未完成")
                 and x["time"] > now - d["settings"]["cache"] * 86400
             )
         ):
@@ -67,8 +70,20 @@ def work():
         x["status"] = "调查中"
         budget = d["settings"]["budget"]
         cost = float(os.getenv("RESEARCH_CAP", "0"))
-        live = os.getenv("RESEARCH_URL") and x["level"] == 2
-        if live:
+        direct = bool(os.getenv("JHHY_HOME") and os.getenv("TEST_MODE") != "1")
+        demo = not direct or os.environ.get("SALES_CHANNEL") == "demo"
+        fast = not demo and x["level"] == 1 and os.getenv("TAVILY_API_KEY")
+        live = not demo and os.getenv("RESEARCH_URL") and x["level"] == 2
+        if not direct:
+            live = os.getenv("RESEARCH_URL") and x["level"] == 2
+        if not demo and not (live or fast):
+            x.update(
+                status="背调服务尚未配置",
+                sources=[],
+                summary="仅有客户自述，未进行网络调查",
+            )
+            return
+        if live or fast:
             if (
                 cost <= 0
                 or cost
@@ -81,11 +96,42 @@ def work():
                 dict(time=time.time(), usd=cost, kind="背调预留", id=x["id"])
             )
     try:
-        if live:
+        if fast:
+            if not re.fullmatch(r"[\w .&-]{2,100}", x["company"]):
+                raise ValueError()
+            result = (
+                httpx.post(
+                    "https://api.tavily.com/search",
+                    headers={"Authorization": "Bearer " + os.environ["TAVILY_API_KEY"]},
+                    json={
+                        "query": x["company"]
+                        + " company construction projects industry official profile",
+                        "max_results": 5,
+                        "search_depth": "basic",
+                    },
+                    timeout=12,
+                )
+                .raise_for_status()
+                .json()
+            )
+            rows = [
+                a for a in result["results"] if a.get("url", "").startswith("https://")
+            ]
+            x.update(
+                status="公开信息待核实" if rows else "无法确认",
+                summary="公开搜索摘要，身份及注册未确认。请核对项目所在地和公司主体。\n"
+                + "\n".join(a["content"][:500] for a in rows),
+                sources=[a["url"] for a in rows],
+            )
+        elif live:
             with httpx.Client(
                 base_url=os.environ["RESEARCH_URL"],
                 timeout=15,
-                headers={"Authorization": "Bearer " + os.environ["RESEARCH_TOKEN"]},
+                headers=(
+                    {"Authorization": "Bearer " + os.environ["RESEARCH_TOKEN"]}
+                    if os.getenv("RESEARCH_TOKEN")
+                    else {}
+                ),
             ) as client:
                 summary = str(research(x["company"], x["url"], client))[:30000]
             x.update(
@@ -112,7 +158,7 @@ def work():
 
 def receive(d, id, name, text, mid, ts=None, source="mock"):
     now = time.time()
-    ts = ts or now
+    ts = now if ts is None else ts
     c = d["chats"].setdefault(
         id,
         dict(
@@ -157,10 +203,17 @@ def receive(d, id, name, text, mid, ts=None, source="mock"):
     f = c["profile"]
     f["customer_name"] = name
     c["quick"] = quick(f)
+    if c["priority"] in ("P0", "P1"):
+        c.update(ack=False, follow=True, remind=now)
     if c["priority"] in ["P0", "P1"] or c["risk"] != "V3":
         event(d, id, c["priority"] + " " + c["risk"] + " 请人工处理")
     if f["company_name"] and f["company_website"] and c["risk"] == "V3":
-        c["report"] = queue(d, f["company_name"], f["company_website"])
+        c["report"] = queue(
+            d,
+            f["company_name"],
+            f["company_website"],
+            2 if c["grade"] in ("A", "S") and os.getenv("JHHY_DEEP") == "1" else 1,
+        )
     else:
         c.pop("report", None)
     refs = retrieve(d, " ".join(f["product_interest"]) or text)
@@ -226,11 +279,16 @@ def outgoing(d, c, text, auto=False):
 
 def tick(d):
     now = time.time()
-    d["reports"] = [
-        a for a in d["reports"] if a["time"] > now - 86400 * d["settings"]["retention"]
-    ]
+    if not os.getenv("JHHY_HOME") or d["settings"].get("retention_confirmed"):
+        d["reports"] = [
+            a
+            for a in d["reports"]
+            if a["time"] > now - 86400 * d["settings"]["retention"]
+        ]
     for c in list(d["chats"].values()):
-        if now - c["last"] > 86400 * d["settings"]["retention"]:
+        if (
+            not os.getenv("JHHY_HOME") or d["settings"].get("retention_confirmed")
+        ) and now - c["last"] > 86400 * d["settings"]["retention"]:
             purge(d, c["id"])
             continue
         if c["unread"] and now > c["due"] and not c["escalated"]:
@@ -238,6 +296,8 @@ def tick(d):
             c["escalated"] = True
         if c["risk"] in ("V4", "V5") or c["priority"] in ("P0", "P1"):
             c["pending"] = None
+        if c["source"] in ("whatsapp", "facebook"):
+            continue
         if not c["pending"] or now < c["pending"]:
             continue
         c["pending"] = None

@@ -491,3 +491,159 @@ details {
     overflow: visible;
   }
 }
+.wizard {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 90% 10%, #d8f4f0, transparent 53%), #edf3fc;
+  display: grid;
+  place-items: center;
+  padding: 36px;
+}
+.wizard > div {
+  max-width: 1050px;
+  padding: clamp(22px, 4vw, 60px);
+  background: white;
+  box-shadow: 0 16px 65px #19355310;
+  border-radius: 22px;
+}
+.wizard b {
+  color: #245fb8;
+  font-size: 13px;
+  letter-spacing: 1.1px;
+}
+.wizard h1 {
+  margin: 30px 0 6px;
+  font-size: clamp(24px, 3vw, 34px);
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 36px 0;
+}
+.options button {
+  white-space: normal;
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+  gap: 9px;
+  padding: 26px 18px;
+  justify-content: flex-start;
+}
+.options strong {
+  font-size: 16px;
+}
+.options svg {
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  background: #e8f0ff;
+  color: #2259ba;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.options button:first-child svg {
+  background: #ddf6ef;
+  color: #068266;
+}
+.options button:last-child svg {
+  background: #f2edff;
+  color: #7853c4;
+}
+.options .chosen {
+  border-color: #2864cc;
+  box-shadow: 0 0 0 2px #2864cc;
+  background: #f7faff;
+}
+.setup {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.setup section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.setup h3:not(:first-child) {
+  margin-top: 28px;
+}
+.setup p {
+  margin: 12px 0;
+}
+.setup button {
+  margin: 4px;
+}
+.setup label {
+  justify-content: space-between;
+  margin: 10px 0;
+}
+.setup input:not([type="checkbox"]) {
+  width: 56%;
+}
+.setup pre {
+  background: #f5f8ff;
+  padding: 10px;
+}
+.state {
+  color: #d29b26;
+}
+.state.connected {
+  color: #138455;
+}
+.state.failed,
+.alert {
+  color: #c53131;
+}
+.state.demo {
+  color: #98a5b5;
+}
+@media (max-width: 900px) {
+  .options,
+  .setup {
+    grid-template-columns: 1fr;
+  }
+  .options button {
+    padding: 16px;
+  }
+  .wizard {
+    padding: 12px;
+  }
+}
+.share {
+  margin-top: 24px;
+  padding: 18px;
+  background: #f4f8fd;
+  border-radius: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.share p {
+  margin: 6px 0 10px;
+  font-size: 13px;
+}
+.share button {
+  margin: 2px 8px 6px 0;
+  color: #1d549c;
+}
+.share details {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #65778f;
+}
+.steps {
+  padding-left: 22px;
+  line-height: 1.9;
+  color: #364f6c;
+}
+.wizard > div {
+  width: min(1020px, 100%);
+}
+.wizard h1 {
+  margin-top: 20px;
+}
+.wizard .options {
+  margin: 24px 0;
+}
+.wizard .row {
+  flex-wrap: wrap;
+}

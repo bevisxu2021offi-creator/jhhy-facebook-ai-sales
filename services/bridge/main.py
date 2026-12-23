@@ -11,7 +11,11 @@ refresh_lock = Lock()
 from .engine import Inquiry
 from .env import load_env
 
-load_env()
+desktop_mode = bool(os.getenv("JHHY_HOME")) and os.getenv("TEST_MODE") != "1"
+if desktop_mode:
+    from . import desktop
+else:
+    load_env()
 
 
 async def loop(fn):
@@ -55,6 +59,9 @@ async def life(app):
                         ],
                     )
     tasks = [asyncio.create_task(loop(f)) for f in (clock, work)]
+    if desktop_mode:
+        desktop.recover()
+        tasks.append(asyncio.create_task(loop(desktop.pulse)))
     yield
     for t in tasks:
         t.cancel()
@@ -69,7 +76,11 @@ app.add_middleware(
 @app.middleware("http")
 async def guard(req: Request, call):
     if req.url.path.startswith("/api/"):
-        token = req.headers.get("x-key", "")
+        token = (
+            os.getenv("ADMIN_KEY", "")
+            if desktop_mode and desktop.ok(req)
+            else req.headers.get("x-key", "")
+        )
         admin = os.getenv("ADMIN_KEY", "")
         if req.headers.get("x-local") != "1" or (
             admin
@@ -89,6 +100,15 @@ def admin(req):
         raise HTTPException(403, "仅管理员")
 
 
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "version": desktop.local.VERSION if desktop_mode else "legacy",
+        "desktop": desktop_mode,
+    }
+
+
 @app.get("/mock")
 def mock_page():
     from fastapi.responses import FileResponse
@@ -100,7 +120,8 @@ def mock_page():
 def view(req: Request):
     with state() as d:
         return dict(
-            d,
+            {k: v for k, v in d.items() if k != "archive_v1"},
+            local=desktop.status() if desktop_mode else None,
             admin=req.state.admin,
             kb=d["kb"] if req.state.admin else [],
             rules={k: config(k) for k in ("scoring", "priority")},
@@ -125,8 +146,17 @@ def assist(body: dict, req: Request):
         )
     ):
         raise HTTPException(403)
+    if desktop_mode:
+        if not desktop.active() or body.get("channel") != desktop.active():
+            raise HTTPException(403)
+        desktop.cfg["last_plugin"] = time.time()
     a = analyze(body["messages"][-20:])
-    a["summary"] = "模拟 · " + json.dumps(quick(a["profile"]), ensure_ascii=False)
+    from .translation import gloss
+
+    a["gloss"] = gloss(a, body["messages"][-1])
+    a["summary"] = ("本地线索 · " if desktop_mode else "模拟 · ") + json.dumps(
+        quick(a["profile"]), ensure_ascii=False
+    )
     return a
 
 
@@ -144,10 +174,13 @@ async def agent(req: Request):
     ):
         raise HTTPException(403)
     b = json.loads(raw)
+    if desktop_mode:
+        raise HTTPException(403)
     if b.get("event") != "message_created" or b.get("private") or not b.get("content"):
         return {}
     account = str(b["account"]["id"])
     conv = b["conversation"]
+    conv.setdefault("inbox_id", b.get("inbox", {}).get("id"))
     if account != os.getenv("ACCOUNT_ID") or str(conv["inbox_id"]) != os.getenv(
         "INBOX_ID"
     ):
@@ -192,11 +225,15 @@ async def agent(req: Request):
 @app.post("/api/action")
 def action(req: Request, b: dict):
     op = b["op"]
+    if desktop_mode and op in ("in", "send") and desktop.active() != "demo":
+        raise HTTPException(403, "只允许 Demo 模式模拟消息")
     id = b.get("id") or uuid.uuid4().hex
     if not isinstance(id, str) or len(id) > 120:
         raise HTTPException(422, "会话标识无效")
     with state() as d:
         c = d["chats"].get(id)
+        if desktop_mode and not desktop.active():
+            raise HTTPException(409, "请先选择渠道")
         if op == "in":
             if c and c["source"] != "mock":
                 raise HTTPException(403)
@@ -246,6 +283,8 @@ def action(req: Request, b: dict):
                     and v >= int(key == "retention")
                 ):
                     d["settings"][key] = v
+                    if key == "retention":
+                        d["settings"]["retention_confirmed"] = True
         elif op == "knowledge":
             admin(req)
             x = b["item"]
@@ -308,6 +347,8 @@ def action(req: Request, b: dict):
                     c["last"]
                     + config("priority")["minutes"][int(patch["priority"][1])] * 60
                 )
+            if patch.get("human") is False:
+                c["streak"] = 0
             if patch.get("human") or "mode" in patch:
                 patch["pending"] = None
             if patch.get("mode") == "Manual":
@@ -436,7 +477,9 @@ def compose(req: Request, b: dict):
     from .planner import plan
 
     try:
-        return plan(b["id"], b["revision"])
+        return plan(
+            b["id"], b["revision"], contextual=desktop_mode and b.get("context") is True
+        )
     except (ValueError, KeyError, httpx.HTTPError, IndexError, TypeError):
         raise HTTPException(409, "未采用模型建议，请检查会话、模型返回或预算")
 
@@ -470,4 +513,18 @@ def excel():
     )
 
 
-app.mount("/", StaticFiles(directory="apps/dashboard/dist", html=True))
+if desktop_mode:
+    app.post("/local/{action}")(desktop.control)
+    app.post("/session")(desktop.login)
+    app.post("/api/v2/{op}")(desktop.setup)
+app.mount(
+    "/",
+    StaticFiles(
+        directory=(
+            str(desktop.home / "assets/dashboard")
+            if desktop_mode
+            else "apps/dashboard/dist"
+        ),
+        html=True,
+    ),
+)

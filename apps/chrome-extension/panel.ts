@@ -2,6 +2,24 @@ import { createWorker } from "tesseract.js";
 const area = document.querySelector("textarea")!,
   info = document.querySelector("pre")!,
   status = document.getElementById("status")!;
+let local = { base: "http://127.0.0.1:8765", channel: "demo", key: "" };
+const loaded = fetch(chrome.runtime.getURL("local.json"))
+  .then((r) => r.json())
+  .then((c) => {
+    if (/^http:\/\/127\.0\.0\.1:\d+$/.test(c.base)) local = c;
+  })
+  .catch(() => {});
+async function allowed(url: string) {
+  await loaded;
+  if (url.startsWith(local.base + "/mock")) return true;
+  if (local.channel === "whatsapp")
+    return url.startsWith("https://web.whatsapp.com/");
+  if (local.channel === "facebook")
+    return /^https:\/\/(www\.facebook\.com\/(messages|marketplace)|business\.facebook\.com\/latest\/inbox|www\.messenger\.com\/)/.test(
+      url,
+    );
+  return false;
+}
 let id = -1,
   data: any = null,
   rev = 0,
@@ -46,12 +64,7 @@ chrome.runtime.onMessage.addListener((m, s) => {
 async function start() {
   await stop();
   let t = await tab();
-  if (
-    !/^https:\/\/(www\.facebook\.com\/(messages|marketplace)|business\.facebook\.com\/latest\/inbox|www\.messenger\.com\/)/.test(
-      t.url || "",
-    ) &&
-    !t.url?.startsWith("http://127.0.0.1:8765/")
-  )
+  if (!(await allowed(t.url || "")))
     throw Error("请点击插件图标授权当前聊天页");
   id = t.id!;
   active = true;
@@ -67,20 +80,31 @@ async function analyze() {
     : data?.messages.filter((m: any) => !m.out).map((m: any) => m.text);
   if (!active || !messages?.length || (await tab()).id !== id)
     throw Error("请启动辅助并核对客户消息");
-  const r = await fetch("http://127.0.0.1:8765/assist", {
+  const r = await fetch(local.base + "/assist", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "x-local": "1",
-      "x-key": document.querySelector("input")!.value,
+      "x-key": local.key || document.querySelector("input")!.value,
     },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, channel: local.channel }),
   });
   if (!r.ok) throw Error("本地服务拒绝访问");
   const a = await r.json();
   if (v !== rev) return;
   draft = a.draft;
   info.textContent = [
+    data.name + " · " + a.profile.language,
+    "中文摘要 · " + a.gloss,
+    "需求 · " +
+      [
+        a.profile.product_interest.join(" / "),
+        a.profile.quantity,
+        a.profile.country,
+        a.profile.application,
+      ]
+        .filter(Boolean)
+        .join(" · "),
     a.priority,
     a.grade,
     a.risk,
@@ -95,13 +119,7 @@ async function ocr() {
   if (!active || !data) {
     // Read only an unambiguous chat title when message direction cannot be determined.
     const t = await tab();
-    if (
-      !/^https:\/\/(www\.facebook\.com\/(messages|marketplace)|business\.facebook\.com\/latest\/inbox|www\.messenger\.com\/)/.test(
-        t.url || "",
-      ) &&
-      !t.url?.startsWith("http://127.0.0.1:8765/mock")
-    )
-      throw Error("请先确认当前会话");
+    if (!(await allowed(t.url || ""))) throw Error("请先确认当前会话");
     const [{ result: name }] = await chrome.scripting.executeScript({
       target: { tabId: t.id! },
       func: () => {

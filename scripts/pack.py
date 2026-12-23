@@ -1,0 +1,46 @@
+import hashlib, zipfile, subprocess, os
+from pathlib import Path
+
+os.chdir(Path(__file__).resolve().parents[1])
+subprocess.run(
+    [
+        "npm.cmd" if os.name == "nt" else "npm",
+        "--prefix",
+        "apps/dashboard",
+        "run",
+        "build",
+    ],
+    check=True,
+)
+subprocess.run(["bash", "scripts/extension.sh"], check=True)
+p = Path("bundle/desktop.zip")
+p.parent.mkdir(exist_ok=True)
+with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED) as z:
+    for name, base in [
+        ("dashboard", "apps/dashboard/dist"),
+        ("extension", "apps/chrome-extension/dist"),
+    ]:
+        for f in sorted(Path(base).rglob("*")):
+            if f.is_file() and (
+                (name == "dashboard" and f.suffix in (".js", ".css", ".html"))
+                or (
+                    name == "extension"
+                    and f.name
+                    in {
+                        "content.js",
+                        "panel.js",
+                        "panel.html",
+                        "worker.js",
+                        "manifest.json",
+                        "eng.traineddata.gz",
+                        "worker.min.js",
+                        "tesseract-core-lstm.wasm.js",
+                    }
+                )
+            ):
+                z.write(f, name + "/" + str(f.relative_to(base)).replace(os.sep, "/"))
+    for base in [Path("node_modules"), Path("apps/dashboard/node_modules")]:
+        for f in base.glob("*/LICENSE*"):
+            if f.is_file():
+                z.write(f, "notices/" + f.as_posix())
+Path("bundle/desktop.sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest())

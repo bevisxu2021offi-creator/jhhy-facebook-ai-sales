@@ -80,6 +80,32 @@ const assert = require("node:assert/strict"),
           " fixture direction, time, burst, duplicate, switch, isolation, structure failure",
       );
     }
+    await p.goto("http://127.0.0.1:8766");
+    await p.setContent(fs.readFileSync("tests/fixtures/whatsapp.html", "utf8"));
+    await p.evaluate(() => {
+      window.chrome ||= {};
+      window.chrome.runtime = {
+        sendMessage: async (m) => (window.snap = m.data),
+      };
+    });
+    await p.addScriptTag({ path: "apps/chrome-extension/dist/content.js" });
+    let snap = await p.evaluate(() => window.snap);
+    assert.equal(snap.messages.length, 2);
+    assert(snap.messages[1].out);
+    assert.equal(snap.messages[0].time, "10:21");
+    await p.evaluate(() => {
+      let r = document.querySelector("[data-id]");
+      r.parentNode.append(r.cloneNode(true));
+    });
+    assert.equal(await p.evaluate(() => window.snap.messages.length), 2);
+    await p.evaluate(
+      () =>
+        (document.querySelector("[data-id]").dataset.id = "false_222@c.us_2"),
+    );
+    assert.equal(await p.evaluate(() => window.snap), null);
+    console.log(
+      "PASS WhatsApp Web fixture inbound/outbound/time/duplicate/mixed peers",
+    );
     const png = await p.evaluate(() => {
       let c = document.createElement("canvas");
       c.width = 520;

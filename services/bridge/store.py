@@ -67,10 +67,15 @@ def version(d, item):
 def refresh(d):
     import hashlib
 
-    for path in sorted(pathlib.Path("knowledge").glob("*/*.json")):
+    sources = {p: p for p in pathlib.Path("knowledge").glob("*/*.json")}
+    if os.getenv("JHHY_HOME") and os.getenv("TEST_MODE") != "1":
+        base = pathlib.Path(os.environ["JHHY_HOME"])
+        for p in (base / "knowledge").glob("*/*.json"):
+            sources[p.relative_to(base)] = p
+    for path in sorted(sources.values()):
         if path.parent.name == "internal":
             continue
-        item = json.loads(path.read_text())
+        item = json.loads(path.read_text(encoding="utf8"))
         version(
             d,
             dict(

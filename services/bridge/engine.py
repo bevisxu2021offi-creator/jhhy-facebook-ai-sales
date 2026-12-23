@@ -6,7 +6,12 @@ DetectorFactory.seed = 0
 
 
 def config(name):
-    return yaml.safe_load(open("config/" + name + ".yaml"))
+    import os
+
+    data = yaml.safe_load(open("config/" + name + ".yaml", encoding="utf8"))
+    if name == "priority" and os.getenv("JHHY_MINUTES"):
+        data["minutes"] = json.loads(os.environ["JHHY_MINUTES"])
+    return data
 
 
 fields = "customer_name company_name company_website business_email country city language customer_type product_interest quantity application dimensions customization delivery_country destination_port purchase_timeline budget currency decision_role project_status purchase_intent missing_information evidence".split()
@@ -76,6 +81,24 @@ def analyze(messages):
         and re.fullmatch(r"[1-9]\d{0,4}", messages[-1].strip())
     ):
         q = int(messages[-1])
+    corrected = get(
+        r"(?:actually|make it|change (?:it|quantity) to|correction|改成|更改为|改为|改到|数量改为)[,:： ]*(\d{1,6})(?![\d-])"
+    )
+    for turn in reversed(messages):
+        correction = re.search(
+            r"(?:actually|make it|change (?:it|quantity) to|correction|改成|更改为|改为|数量改为)[,:： ]*(\d{1,6})(?![\d-])",
+            turn,
+            re.I,
+        )
+        if correction:
+            q = int(correction.group(1))
+            break
+        if re.search(
+            r"(?:\d+|one|一)\s*(?:container|houses?|units?|sets?|套|个|unidades|maisons|وحد|casas|модул|expandable|folding|flat pack)",
+            turn,
+            re.I,
+        ):
+            break
     companies = matches(
         r"(?:company(?: name)?(?: is|:)|公司(?:名称)?[：:]|we are )\s*([\w &-]{2,65}?(?: LLC| Ltd| Inc| Corp|有限公司|(?=[.,;\n]|$)))"
     )
@@ -148,6 +171,32 @@ def analyze(messages):
         currency=get("USD|EUR|CNY"),
         evidence=messages,
     ).model_dump()
+    variants = list(
+        dict.fromkeys(
+            x.lower()
+            for x in matches(
+                "z-type folding|expandable|detachable|flat pack|folding|折叠房|扩展房"
+            )
+        )
+    )
+    if variants:
+        f["product_interest"] = variants
+    dims = matches(r"\d+(?:\.\d+)?\s*(?:ft|feet|meters?|mm|cm|米|英尺)\b")
+    if dims:
+        f["dimensions"] = " / ".join(dims)
+    currencies = matches(r"\b(?:USD|EUR|GBP|SAR|AED|CNY|CAD|AUD|MXN|BRL|RUB)\b|[€£]")
+    if currencies:
+        f["currency"] = "/".join(dict.fromkeys(currencies))
+    budget = get(
+        r"(?:budget|预算)[ :：]*(?:[A-Z]{3}|[€£$])?\s*([0-9]+(?:[,\.][0-9]+)*)"
+    )
+    if budget:
+        f["budget"] = budget
+    when = get(
+        r"today|every month|monthly|next month|\d{4}-\d\d-\d\d|今天|每月|下月|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,4}"
+    )
+    if when:
+        f["purchase_timeline"] = when
     weights = c["weights"]
     detail = {
         k: v if (repeat or role == "Distributor" if k == "repeat" else f[k]) else None
@@ -213,6 +262,8 @@ def analyze(messages):
             )
         )
     )
+    if matches("negotiat|counteroffer|better terms|还价|谈判") and stage != "L6":
+        stage = "L5"
     if matches("project (cancelled|on hold)|项目暂停|停止采购"):
         stage = "L8"
     elif matches("received your quotation|已收到报价"):

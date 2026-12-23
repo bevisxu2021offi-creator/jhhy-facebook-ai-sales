@@ -32,3 +32,7 @@
 - [20ft Z-Type Folding Container Home | JHHY HOUSE](https://jhhycontainerhouse.com/product/20ft-z-type-folding-container-home-for-portable-project-housing/) · [本地条目](../knowledge/products/15.json) · 2624 字符
 - [Detachable Container House for Site Offices | JHHY HOUSE](https://jhhycontainerhouse.com/product/detachable-prefabricated-container-house-for-site-offices/) · [本地条目](../knowledge/products/16.json) · 2620 字符
 - [20ft & 40ft Expandable Container Homes | JHHY HOUSE](https://jhhycontainerhouse.com/product/20ft-40ft-expandable-modular-home-for-multi-room-accommodation/) · [本地条目](../knowledge/products/17.json) · 2798 字符
+
+## V2 核查
+
+2026-12-23 再读 robots.txt 和固定列表。两轮请求分别有一个页面连接失败，互补覆盖 18 个条目。三款产品详情补充官网 og:image 来源链接，原有标题不等于已批准参数。V2 用户刷新写入各自数据目录，公开与内部知识包分开导出。公开导出只使用最新有效且审核通过的公开版本，导入后重新审核。不得将员工的价格资料、客户消息、导出包复制进源码。

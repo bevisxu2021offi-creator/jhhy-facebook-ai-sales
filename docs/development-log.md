@@ -23,3 +23,12 @@ npm install 安装两套前端依赖，离线缓存版本不足后切换正常�
 ## 6 交付核验
 
 新增 planner.py、env.py、configure.py、backup.py 和数据库受限角色脚本。修正承包商误识别合同、具体产品名被覆盖、导入同名资料降级、模型返回时会话已变等情况。运行 .venv/bin/python scripts/backup.py backup、指定 DB 恢复并 cmp 校验。Compose 仅通过 YAML 读取。独立 tsc 检查发现扩展行类型不明确，显式限定 selector 类型并纳入 scripts/test.sh。最后一次 ./scripts/test.sh 通过 37 项 Python 测试、两组 TypeScript 检查及 Playwright 回归。再次停止、重启服务。新增 README、知识、运维、测试、剩余事项及本日志。下一步按 remaining.md 在隔离环境验证容器、上游与授权。
+
+## V2.0 RC1 · 双渠道分支
+
+- 基线 git fetch origin main，核对 81 个文件，切到 feature/v2-dual-channel-local，执行 scripts/test.sh 得到原 37 项通过。新增 docs/v2-audit.md。
+- 新增 scripts/local.py、boot、install、doctor、start、stop、upgrade、update、pack、release 和 smoke。使用 Python 3.12.4 独立环境及预构建包，在中文、含空格、无 Node、端口冲突的环境验收，测试备份、故障回滚、密钥与端口复用。旧版数据目录保持不动。
+- 新增 services/bridge/channels.py、desktop.py，调整 main、workflow、planner、engine、store，保留 V1 开发与合成测试路径。两个官方适配器接收独立 Meta 签名，分离真实发送、人工接管和模拟操作。tests/integration/test_v2.py 使用 MockTransport，未对客户外发。
+- 独立安装上游 requirements，启动 uvicorn application:app 于回环测试端口，读取实际 OpenAPI 后停止。两次官网重读互补，三条产品详情补充官方图片链接。未购买模型或搜索服务。
+- 工作台新增 Channel.tsx、配置与安装向导，扩展加 WhatsApp Web；scripts/pack.py 构建前端及插件，scripts/test.sh 验收 51 个 Python 用例、两组类型检查和 Playwright。修复同秒消息排序、插件配置跟随端口及旧库隔离。scripts/smoke.py 在两个独立目录走过两个正式渠道的首次向导。
+- 按使用反馈重做向导和设置页，加入分享 GitHub 分支及 AI 安装指令；只在用户点击后复制自己的插件路径，隐藏开发机绝对路径。新增安装文档、集成说明和 CI 配置。限制和后续验收见 v2-test-report.md、remaining.md。
