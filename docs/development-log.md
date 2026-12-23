@@ -32,3 +32,8 @@ npm install 安装两套前端依赖，离线缓存版本不足后切换正常�
 - 独立安装上游 requirements，启动 uvicorn application:app 于回环测试端口，读取实际 OpenAPI 后停止。两次官网重读互补，三条产品详情补充官方图片链接。未购买模型或搜索服务。
 - 工作台新增 Channel.tsx、配置与安装向导，扩展加 WhatsApp Web；scripts/pack.py 构建前端及插件，scripts/test.sh 验收 51 个 Python 用例、两组类型检查和 Playwright。修复同秒消息排序、插件配置跟随端口及旧库隔离。scripts/smoke.py 在两个独立目录走过两个正式渠道的首次向导。
 - 按使用反馈重做向导和设置页，加入分享 GitHub 分支及 AI 安装指令；只在用户点击后复制自己的插件路径，隐藏开发机绝对路径。新增安装文档、集成说明和 CI 配置。限制和后续验收见 v2-test-report.md、remaining.md。
+
+### V2 公开分发与跨平台构建
+
+- 通过 gh api 创建独立分支，核对 Git tree 及提交 28bfa04，main 保持 adc54ec。通过 curl 从 codeload 获取公开源码，独立测试目录运行 python3.12 scripts/smoke.py。
+- GitHub Actions 首轮 Linux 通过，Windows 安装测试通过，构建误用 WSL 入口。修改 scripts/pack.py 直接调用 Node esbuild 与 Python 文件复制。Mac 运行 python3.12 scripts/pack.py，逐项比较 ZIP 内容，与已发布包完全一致。继续复验 Windows CI 和 macOS CI，实体员工电脑及正式账号待验。
