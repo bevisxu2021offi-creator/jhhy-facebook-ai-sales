@@ -37,3 +37,10 @@ npm install 安装两套前端依赖，离线缓存版本不足后切换正常�
 
 - 通过 gh api 创建独立分支，核对 Git tree 及提交 28bfa04，main 保持 adc54ec。通过 curl 从 codeload 获取公开源码，独立测试目录运行 python3.12 scripts/smoke.py。
 - GitHub Actions 首轮 Linux 通过，Windows 安装测试通过，构建误用 WSL 入口。修改 scripts/pack.py 直接调用 Node esbuild 与 Python 文件复制。Mac 运行 python3.12 scripts/pack.py，逐项比较 ZIP 内容，与已发布包完全一致。继续复验 Windows CI 和 macOS CI，实体员工电脑及正式账号待验。
+
+## 2026-12-23 V3 员工桌面版
+
+1. GitHub 分支与本地 d126bfa 一致，git status -sb 干净。先运行 bash scripts/test.sh 通过 51 例。检查上游代码、测试、依赖，先提交 docs/open-source-reuse-matrix.md。Chatwoot 静态复用范围限社区版。上游 FastAPI 实机启动，GET /openapi.json 返回九条路径。
+2. services/bridge 增加 business、desk 并连接 workflow、desktop、channels、模型适配与知识版本。scripts/crawl.py 在隔离目录抓取 18 个公开条目，与已存正文一致。Tavily 和真实业务消息待授权。
+3. apps/dashboard 与 apps/chrome-extension 贯通员工模式、七语 OCR、教学、资料反馈。修复向导步骤残留、重复询问项目用途、双输入框定位问题。python3.12 scripts/pack.py、bash scripts/test.sh 及 .venv/bin/python scripts/experience.py 通过。测试截图保存在 docs/screens。
+4. scripts/local.py、脚本入口和 CI 分支更新。python3.12 scripts/smoke.py 通过。实际 launchctl 曾复用旧服务，已修复并二次验证。README、AGENTS、INSTALL、QUICKSTART、UPDATE、docs/v3-report.md 及员工图解更新。python3.12 scripts/release.py 生成内测包。下一步需员工设备验收、真实第三方授权和受控试发，禁止公开客户配置。

@@ -1,30 +1,11 @@
-# 在收到链接的员工电脑安装
+# 员工电脑安装 V3
 
-分享 [V2 GitHub 页面](https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/tree/feature/v2-dual-channel-local)。下列命令全部在收到链接的电脑执行。程序目录和数据目录均由该员工自己的系统决定。无需访问分享者的电脑。
+当前为内部候选版。请使用负责人私下分发的 jhhy-desktop.zip，解压到自己用户目录新建的 JHHY-Sales-V3 文件夹，保留该目录。不要打开旧分支的安装文件。普通员工可将安装包和 README 中的一句话交给本机 AI，或按下列步骤操作。
 
-## 获取程序
-
-已有完整 V2 目录时直接进入。新安装选择以下一种方式。若目标目录已存在，请先检查 VERSION 和 Git 状态，不要覆盖。
-
-**macOS Apple Silicon / Intel**
-
-```bash
-git clone --depth 1 --branch feature/v2-dual-channel-local https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales.git "$HOME/JHHY-Sales-V2"
-cd "$HOME/JHHY-Sales-V2"
-bash scripts/doctor.sh
-bash scripts/install.sh
-```
-
-**Windows 10 / 11 PowerShell**
-
-```powershell
-git clone --depth 1 --branch feature/v2-dual-channel-local https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales.git "$HOME\JHHY-Sales-V2"
-Set-Location "$HOME\JHHY-Sales-V2"
-.\scripts\doctor.ps1
-.\scripts\install.ps1
-```
-
-**没有 Git** 时使用[同一分支 ZIP](https://github.com/bevisxu2021offi-creator/jhhy-facebook-ai-sales/archive/refs/heads/feature/v2-dual-channel-local.zip)，解压到员工自己的用户目录并保留此目录。打开包含 VERSION 的目录。Mac 可运行 bash Install.command，Windows 可双击 Install.cmd。请遵守系统对下载程序和 PowerShell 的签名策略。如果设备已有 Python 3.12–3.14，也可从项目根目录执行 python scripts/local.py install。
+1. Mac 双击 Install.command，Windows 双击 Install.cmd。若操作系统因来源或签名阻止运行，请联系企业管理员核实，勿关闭系统安全保护。本版本没有商业签名或公证。
+2. 打开后按向导选择平台和辅助方式。以后双击桌面的「JHHY 智能销售助手」。若没有快捷方式，使用解压目录的 Start.command 或 Start.cmd。Stop 用于停止，Doctor 用于检查，Update 只查已发布的稳定版本。
+3. 插件由本人在 Chrome 中加载。桌面服务无需 Node、Docker 或另建服务器。网络不佳时保留原目录，恢复网络后重试。
+4. 对应源码分支为 feature/v3-sales-intelligence。经授权发布后，安装助手才能改用此分支克隆，必须核对 VERSION。旧安装在升级前完成备份，首次升级 V2 可执行新版 install，升级期间会短暂停止本机进程。V3 同版更换目录请使用 UPDATE.md 的维护流程，避免旧目录启动。
 
 ## 安装程序所做的事情
 
